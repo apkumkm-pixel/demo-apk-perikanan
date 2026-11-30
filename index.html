@@ -1,0 +1,2990 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
+    <title>Administrasi Perikanan - Versi Demo</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Font: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800;900&display=swap" rel="stylesheet">
+
+    <style>
+        /* Ukuran huruf utama diatur tombol -A (13px), A (15px), +A (18px) */
+        html {
+            font-size: 15px;
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            scroll-behavior: smooth;
+        }
+
+        body {
+            background-color: #f1f5f9;
+            color: #000000;
+            line-height: 1.45;
+            overflow-x: hidden;
+        }
+
+        .app-header-grad {
+            background: linear-gradient(135deg, #0f172a 0%, #1e293b 65%, #334155 100%);
+        }
+
+        .card-surface {
+            background: #ffffff;
+            border: 1.5px solid #94a3b8;
+            border-radius: 1rem;
+            box-shadow: 0 2px 6px rgba(15, 23, 42, 0.08);
+        }
+
+        .modal-backdrop {
+            position: fixed;
+            inset: 0;
+            z-index: 50;
+            background: rgba(15, 23, 42, 0.78);
+            backdrop-filter: blur(2px);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 0.75rem;
+            overflow-y: auto;
+        }
+
+        .modal-backdrop.open {
+            display: flex;
+        }
+
+        .modal-panel {
+            background: #ffffff;
+            width: 100%;
+            max-width: 34rem;
+            border-radius: 1.25rem;
+            box-shadow: 0 20px 45px rgba(15, 23, 42, 0.35);
+            overflow: hidden;
+            max-height: 92vh;
+            display: flex;
+            flex-direction: column;
+            margin: auto;
+        }
+
+        .modal-panel-lg {
+            max-width: 48rem;
+        }
+
+        .modal-panel-sm {
+            max-width: 28rem;
+        }
+
+        /* Tampilan Kertas Laporan PDF / Cetak */
+        .pdf-sheet {
+            background: #ffffff;
+            border: 1.5px solid #64748b;
+            border-radius: 0.75rem;
+            padding: 1.25rem;
+            color: #000000;
+            font-size: 0.85rem;
+        }
+
+        .pdf-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 0.4rem;
+            margin-bottom: 0.85rem;
+            font-size: 0.82rem;
+        }
+
+        .pdf-table th,
+        .pdf-table td {
+            border: 1px solid #475569;
+            padding: 0.45rem 0.55rem;
+            text-align: left;
+            vertical-align: top;
+            color: #000000;
+        }
+
+        .pdf-table th {
+            background-color: #e2e8f0;
+            font-weight: 800;
+            color: #000000;
+        }
+
+        .pdf-table td.num,
+        .pdf-table th.num {
+            text-align: right;
+            white-space: nowrap;
+        }
+
+        .pdf-table tr.total-row td {
+            background-color: #f1f5f9;
+            font-weight: 900;
+            border-top: 2px solid #0f172a;
+        }
+
+        @media print {
+            body * {
+                visibility: hidden !important;
+            }
+            #modal-pdf,
+            #modal-pdf * {
+                visibility: visible !important;
+            }
+            #modal-pdf {
+                position: absolute !important;
+                inset: 0 !important;
+                background: #ffffff !important;
+                padding: 0 !important;
+                display: block !important;
+            }
+            #modal-pdf .modal-panel {
+                max-width: 100% !important;
+                max-height: none !important;
+                box-shadow: none !important;
+                border-radius: 0 !important;
+            }
+            .no-print {
+                display: none !important;
+            }
+            .pdf-sheet {
+                border: none !important;
+                padding: 0 !important;
+            }
+        }
+    </style>
+
+    <!-- Terapkan ukuran huruf tersimpan sebelum halaman dirender -->
+    <script>
+        (function () {
+            try {
+                var savedSize = window.localStorage.getItem("ap_demo_font_size_v2");
+                if (savedSize === "13" || savedSize === "15" || savedSize === "18") {
+                    document.documentElement.style.fontSize = savedSize + "px";
+                } else {
+                    document.documentElement.style.fontSize = "15px";
+                }
+            } catch (e) {
+                document.documentElement.style.fontSize = "15px";
+            }
+        })();
+    </script>
+</head>
+<body class="pb-24 md:pb-10 text-black">
+
+    <!-- =====================================================================
+         HEADER UTAMA: JUDUL, VERSI DEMO, UKURAN HURUF (-A | A | +A) & KUOTA
+         ===================================================================== -->
+    <header class="app-header-grad text-white sticky top-0 z-30 shadow-md">
+        <div class="max-w-5xl mx-auto px-4 py-3 flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2.5 min-w-0">
+                <div class="w-10 h-10 rounded-xl bg-white/15 border border-white/25 flex items-center justify-center shrink-0" aria-hidden="true">
+                    <svg class="w-6 h-6 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M6.5 12c.94-3.46 4.94-6 8.5-6 3.56 0 6.06 2.54 7 6-.94 3.47-3.44 6-7 6s-7.56-2.53-8.5-6Z"/>
+                        <path d="M18 12v.5"/>
+                        <path d="M16 17.93a9.77 9.77 0 0 1 0-11.86"/>
+                        <path d="M7 10.67C7 8 5.58 5.97 2.73 5.5c-1 1.5-1 5 .23 6.5-1.24 1.5-1.24 5-.23 6.5C5.58 18.03 7 16 7 13.33"/>
+                    </svg>
+                </div>
+                <div class="flex items-center gap-2 flex-wrap">
+                    <h1 class="text-base sm:text-lg font-black tracking-tight leading-tight text-white">Administrasi Perikanan</h1>
+                    <span class="px-2.5 py-0.5 text-xs font-black rounded-full bg-amber-400 text-black">
+                        Versi Demo
+                    </span>
+                </div>
+            </div>
+
+            <!-- Pengatur Ukuran Huruf (Gratis 0 Klik): -A (13px), A (15px), +A (18px) -->
+            <div class="flex items-center gap-1 bg-slate-900/75 border border-white/25 rounded-xl p-1 shrink-0" role="group" aria-label="Ukuran Huruf">
+                <button type="button" id="font-btn-13" onclick="setAppFontSize('13')" class="px-2.5 py-1.5 rounded-lg text-xs font-extrabold transition-colors cursor-pointer text-white hover:bg-white/10" title="Huruf Kecil">
+                    -A
+                </button>
+                <button type="button" id="font-btn-15" onclick="setAppFontSize('15')" class="px-2.5 py-1.5 rounded-lg text-xs font-extrabold transition-colors cursor-pointer bg-white text-black shadow-sm" title="Huruf Sedang">
+                    A
+                </button>
+                <button type="button" id="font-btn-18" onclick="setAppFontSize('18')" class="px-2.5 py-1.5 rounded-lg text-xs font-extrabold transition-colors cursor-pointer text-white hover:bg-white/10" title="Huruf Besar">
+                    +A
+                </button>
+            </div>
+        </div>
+
+        <!-- Baris Kuota Coba Gratis 35 Klik & Aksi WhatsApp -->
+        <div class="bg-slate-950 border-t border-white/15 px-4 py-2">
+            <div class="max-w-5xl mx-auto flex flex-wrap items-center justify-between gap-2">
+                <span id="header-trial-quota" class="text-xs font-extrabold text-amber-300">
+                    Sisa Coba Gratis: 35 dari 35 Klik Fitur
+                </span>
+                <div class="flex items-center gap-2 flex-wrap">
+                    <a id="header-wa-feedback" href="https://wa.me/6281934259349?text=Halo%20Admin%2C%20saya%20ingin%20memberikan%20masukan%20/%20saran%20untuk%20aplikasi%20Administrasi%20Perikanan%3A%20" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-extrabold bg-slate-800 hover:bg-slate-700 text-white border border-slate-500 transition-colors">
+                        <svg class="w-3.5 h-3.5 text-amber-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+                        Masukan / Saran
+                    </a>
+                    <a id="header-wa-activate" href="https://wa.me/6281934259349" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-extrabold bg-emerald-600 hover:bg-emerald-500 text-white border border-emerald-400 transition-colors">
+                        <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+                        Aktifkan Versi Penuh
+                    </a>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- =====================================================================
+         KONTEN UTAMA
+         ===================================================================== -->
+    <main class="max-w-5xl mx-auto px-4 pt-4">
+
+        <!-- PERINGATAN OTOMATIS STOK PAKAN MENIPIS (< 1 SAK) -->
+        <div id="low-stock-alert-container" class="mb-4 flex flex-col gap-2"></div>
+
+        <!-- RINGKASAN SINGKAT ATAS (TEKS HITAM PEKAT) -->
+        <section class="grid grid-cols-2 md:grid-cols-4 gap-3 mb-4" aria-label="Ringkasan">
+            <div class="card-surface p-3.5">
+                <div class="text-xs font-extrabold text-black">Sisa Stok Pakan</div>
+                <div id="stat-warehouse-sak" class="text-lg font-black text-black mt-1">0 Sak</div>
+                <div id="stat-warehouse-kg" class="text-xs font-bold text-black mt-0.5">0 kg tersedia</div>
+            </div>
+
+            <div class="card-surface p-3.5">
+                <div class="text-xs font-extrabold text-black">Nilai Stok Pakan</div>
+                <div id="stat-warehouse-value" class="text-lg font-black text-black mt-1">Rp 0</div>
+                <div id="stat-active-batches" class="text-xs font-bold text-black mt-0.5">0 jenis pakan</div>
+            </div>
+
+            <div class="card-surface p-3.5">
+                <div class="text-xs font-extrabold text-black">Total Biaya Bibit</div>
+                <div id="stat-ponds-seed" class="text-lg font-black text-black mt-1">Rp 0</div>
+                <div id="stat-ponds-fish" class="text-xs font-bold text-black mt-0.5">0 ekor ikan</div>
+            </div>
+
+            <div class="card-surface p-3.5">
+                <div class="text-xs font-extrabold text-black">Modal Kolam Aktif</div>
+                <div id="stat-ponds-total-modal" class="text-lg font-black text-black mt-1">Rp 0</div>
+                <div id="stat-ponds-feed-sub" class="text-xs font-bold text-black mt-0.5">Pakan: Rp 0</div>
+            </div>
+        </section>
+
+        <!-- TAB NAVIGASI DESKTOP (GRATIS 0 KLIK) -->
+        <nav class="hidden md:flex bg-white p-1.5 rounded-2xl border-2 border-slate-400 shadow-sm mb-5 gap-1.5" aria-label="Menu Utama">
+            <button type="button" class="tab-btn flex-1 py-3 px-4 rounded-xl text-sm font-extrabold flex items-center justify-center gap-2 transition-colors bg-slate-900 text-white shadow-sm cursor-pointer" data-tab="kolam" onclick="switchTab('kolam')">
+                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><rect width="20" height="16" x="2" y="4" rx="2"/><path d="M2 10h20"/><path d="M2 15h20"/></svg>
+                Kolam
+            </button>
+            <button type="button" class="tab-btn flex-1 py-3 px-4 rounded-xl text-sm font-extrabold flex items-center justify-center gap-2 transition-colors text-black hover:bg-slate-100 cursor-pointer" data-tab="gudang" onclick="switchTab('gudang')">
+                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg>
+                Stok Pakan
+            </button>
+            <button type="button" class="tab-btn flex-1 py-3 px-4 rounded-xl text-sm font-extrabold flex items-center justify-center gap-2 transition-colors text-black hover:bg-slate-100 cursor-pointer" data-tab="riwayat" onclick="switchTab('riwayat')">
+                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                Catatan &amp; Untung
+            </button>
+        </nav>
+
+        <!-- =================================================================
+             TAB 1: KOLAM
+             ================================================================= -->
+        <section id="view-kolam" class="tab-view">
+            <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+                <h2 class="text-lg font-black text-black">Daftar Kolam</h2>
+                <button type="button" onclick="openPondModal(null)" class="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-4 py-3 rounded-xl text-sm font-extrabold bg-slate-900 text-white shadow-sm hover:bg-black active:scale-95 transition cursor-pointer">
+                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                    + Tambah Kolam Baru
+                </button>
+            </div>
+
+            <div id="ponds-container" class="grid grid-cols-1 md:grid-cols-2 gap-3.5"></div>
+        </section>
+
+        <!-- =================================================================
+             TAB 2: STOK PAKAN
+             ================================================================= -->
+        <section id="view-gudang" class="tab-view hidden">
+            <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+                <h2 class="text-lg font-black text-black">Stok Pakan di Gudang</h2>
+                <button type="button" onclick="openStockModal(null, null, null)" class="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-4 py-3 rounded-xl text-sm font-extrabold bg-slate-900 text-white shadow-sm hover:bg-black active:scale-95 transition cursor-pointer">
+                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                    + Beli Stok Pakan
+                </button>
+            </div>
+
+            <div id="batches-container" class="flex flex-col gap-3"></div>
+        </section>
+
+        <!-- =================================================================
+             TAB 3: CATATAN & UNTUNG
+             ================================================================= -->
+        <section id="view-riwayat" class="tab-view hidden">
+            <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+                <h2 class="text-lg font-black text-black">Catatan &amp; Untung</h2>
+                <button type="button" onclick="openPdfModal(null)" class="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-4 py-3 rounded-xl text-sm font-extrabold bg-slate-900 text-white shadow-sm hover:bg-black active:scale-95 transition cursor-pointer">
+                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>
+                    Cetak / Simpan Laporan PDF
+                </button>
+            </div>
+
+            <!-- Ringkasan Total Untung Panen -->
+            <div id="overall-profit-summary" class="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-6"></div>
+
+            <!-- 1. Modal Kolam Berjalan -->
+            <div class="mb-6">
+                <h3 class="text-sm font-black text-black pb-2 mb-3 border-b-2 border-slate-400">Modal Kolam Yang Masih Berjalan</h3>
+                <div id="active-ponds-finance-container"></div>
+            </div>
+
+            <!-- 2. Riwayat Panen -->
+            <div class="mb-6">
+                <h3 class="text-sm font-black text-black pb-2 mb-3 border-b-2 border-slate-400">Riwayat Panen</h3>
+                <div id="harvest-archive-container" class="flex flex-col gap-3"></div>
+            </div>
+
+            <!-- 3. Riwayat Pemberian Pakan -->
+            <div>
+                <h3 class="text-sm font-black text-black pb-2 mb-3 border-b-2 border-slate-400">Riwayat Pemberian Pakan</h3>
+                <div id="feed-log-per-pond-container" class="flex flex-col gap-4"></div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- =====================================================================
+         MENU BAWAH MOBILE (GRATIS 0 KLIK)
+         ===================================================================== -->
+    <nav class="md:hidden fixed bottom-0 left-0 right-0 z-30 bg-white border-t-2 border-slate-400 grid grid-cols-3 h-16 shadow-[0_-4px_12px_rgba(0,0,0,0.08)]" aria-label="Menu Mobile">
+        <button type="button" class="mobile-tab-btn flex flex-col items-center justify-center gap-1 text-xs font-black text-black bg-slate-100 cursor-pointer" data-tab="kolam" onclick="switchTab('kolam')">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><rect width="20" height="16" x="2" y="4" rx="2"/><path d="M2 10h20"/><path d="M2 15h20"/></svg>
+            <span>Kolam</span>
+        </button>
+        <button type="button" class="mobile-tab-btn flex flex-col items-center justify-center gap-1 text-xs font-bold text-black cursor-pointer" data-tab="gudang" onclick="switchTab('gudang')">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg>
+            <span>Stok Pakan</span>
+        </button>
+        <button type="button" class="mobile-tab-btn flex flex-col items-center justify-center gap-1 text-xs font-bold text-black cursor-pointer" data-tab="riwayat" onclick="switchTab('riwayat')">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+            <span>Catatan &amp; Untung</span>
+        </button>
+    </nav>
+
+    <!-- =====================================================================
+         MODAL 1: BERI PAKAN (2 LANGKAH: 1. TIPE PAKAN -> 2. MEREK / STOK TERFILTER)
+         ===================================================================== -->
+    <div id="modal-feed" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="title-modal-feed" onclick="handleBackdropClick(event, 'modal-feed')">
+        <div class="modal-panel">
+            <div class="bg-slate-900 text-white px-5 py-4 flex items-center justify-between shrink-0">
+                <div>
+                    <h3 id="title-modal-feed" class="text-base font-extrabold text-white">Beri Pakan: Kolam Gurame 1</h3>
+                    <p id="sub-modal-feed" class="text-xs font-bold text-amber-300">Sisa Coba Gratis: 35 dari 35 Klik Fitur</p>
+                </div>
+                <button type="button" onclick="closeModal('modal-feed')" class="w-9 h-9 rounded-xl bg-white/15 hover:bg-white/25 text-white text-xl font-bold flex items-center justify-center cursor-pointer" aria-label="Tutup">&times;</button>
+            </div>
+
+            <div class="p-5 overflow-y-auto flex flex-col gap-4">
+                <input type="hidden" id="feedPondId" value="">
+
+                <!-- 1. PILIH TIPE PAKAN -->
+                <div>
+                    <label class="block text-xs font-black text-black mb-1.5">1. Pilih Tipe Pakan</label>
+                    <div class="grid grid-cols-2 gap-2.5">
+                        <button type="button" id="feed-cat-btn-pf" onclick="selectFeedCategoryStep('pf')" class="py-3 px-3 rounded-2xl border-2 border-slate-400 bg-white text-black text-xs sm:text-sm font-extrabold text-center transition cursor-pointer">
+                            Pakan Bibit PF
+                        </button>
+                        <button type="button" id="feed-cat-btn-pembesaran" onclick="selectFeedCategoryStep('pembesaran')" class="py-3 px-3 rounded-2xl border-2 border-slate-900 bg-slate-900 text-white text-xs sm:text-sm font-extrabold text-center transition cursor-pointer">
+                            Pakan Pembesaran
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 2. PILIH MEREK / STOK PAKAN -->
+                <div>
+                    <label id="label-step-2-feed" class="block text-xs font-black text-black mb-1.5">2. Pilih Merek / Stok Pakan Pembesaran</label>
+                    <div id="feed-type-cards-container" class="flex flex-col gap-2"></div>
+                </div>
+
+                <!-- 3. JUMLAH PAKAN -->
+                <div>
+                    <div class="flex justify-between items-center mb-1.5">
+                        <label for="feedAmount" class="text-xs font-black text-black">3. Jumlah Pakan</label>
+                        <div class="inline-flex bg-slate-200 p-1 rounded-xl border border-slate-400">
+                            <button type="button" id="unit-btn-kg" onclick="setFeedUnit('kg')" class="px-3.5 py-1 rounded-lg text-xs font-extrabold bg-slate-900 text-white cursor-pointer">Kg</button>
+                            <button type="button" id="unit-btn-gram" onclick="setFeedUnit('gram')" class="px-3.5 py-1 rounded-lg text-xs font-extrabold text-black cursor-pointer">Gram</button>
+                        </div>
+                    </div>
+                    <div class="relative">
+                        <input type="number" id="feedAmount" step="any" min="0.01" placeholder="0" oninput="updateFeedPreview()" onchange="updateFeedPreview()" class="w-full px-3.5 py-3 pr-16 rounded-xl border-2 border-slate-400 bg-white text-xl font-black text-black focus:outline-none focus:border-slate-900">
+                        <span id="feed-unit-suffix" class="absolute right-4 top-1/2 -translate-y-1/2 text-xs font-black text-black pointer-events-none">Kg</span>
+                    </div>
+                    <div id="feed-presets-row" class="flex flex-wrap gap-1.5 mt-2"></div>
+                </div>
+
+                <!-- 4. TANGGAL & JAM -->
+                <div>
+                    <label for="feedDate" class="block text-xs font-black text-black mb-1.5">4. Tanggal &amp; Jam</label>
+                    <input type="datetime-local" id="feedDate" class="w-full px-3.5 py-2.5 rounded-xl border-2 border-slate-400 bg-white text-xs font-extrabold text-black focus:outline-none focus:border-slate-900">
+                </div>
+
+                <!-- Ringkasan Biaya & Potong Stok FIFO -->
+                <div class="bg-slate-900 text-white rounded-2xl p-4">
+                    <div class="flex justify-between items-center pb-2.5 border-b border-slate-700">
+                        <div>
+                            <div class="text-xs font-bold text-white">Biaya Pakan Ini</div>
+                            <div id="preview-sak-conv" class="text-xs text-amber-200 font-extrabold">0 kg (0 sak)</div>
+                        </div>
+                        <div id="preview-feed-cost" class="text-lg font-black text-amber-300">Rp 0</div>
+                    </div>
+                    <div id="preview-feed-breakdown" class="py-2.5 flex flex-col gap-1.5 text-xs">
+                        <div class="text-white font-semibold">Isi berat pakan di atas.</div>
+                    </div>
+                    <div class="pt-2.5 border-t border-slate-700 flex justify-between text-xs gap-2">
+                        <span id="preview-feed-rem-label" class="text-white font-bold">Sisa Jatah Pakan Pembesaran:</span>
+                        <span id="preview-feed-rem-quota" class="font-extrabold text-right text-white">-</span>
+                    </div>
+                </div>
+
+                <div id="feed-error-box" class="hidden bg-red-50 border-2 border-red-500 text-red-950 p-3 rounded-xl text-xs font-extrabold"></div>
+            </div>
+
+            <div class="px-5 py-3.5 bg-slate-100 border-t border-slate-300 flex gap-2.5 shrink-0">
+                <button type="button" onclick="closeModal('modal-feed')" class="flex-1 py-3 px-4 rounded-xl text-sm font-extrabold bg-white text-black border-2 border-slate-400 cursor-pointer">Batal</button>
+                <button type="button" id="btn-submit-feed" onclick="submitFeed()" disabled class="flex-[2] py-3 px-4 rounded-xl text-sm font-extrabold bg-slate-900 text-white disabled:opacity-45 cursor-pointer">Simpan Pakan</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- =====================================================================
+         MODAL 2: TAMBAH / EDIT KOLAM (TARGET PAKAN PF BIBIT OPSIONAL)
+         ===================================================================== -->
+    <div id="modal-pond" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="title-modal-pond" onclick="handleBackdropClick(event, 'modal-pond')">
+        <div class="modal-panel">
+            <div class="bg-slate-900 text-white px-5 py-4 flex items-center justify-between shrink-0">
+                <h3 id="title-modal-pond" class="text-base font-extrabold text-white">Tambah Kolam Baru</h3>
+                <button type="button" onclick="closeModal('modal-pond')" class="w-9 h-9 rounded-xl bg-white/15 hover:bg-white/25 text-white text-xl font-bold flex items-center justify-center cursor-pointer" aria-label="Tutup">&times;</button>
+            </div>
+
+            <div class="p-5 overflow-y-auto flex flex-col gap-4">
+                <input type="hidden" id="pond-edit-id" value="">
+
+                <div>
+                    <label for="pond-name" class="block text-xs font-black text-black mb-1.5">Nama Kolam</label>
+                    <input type="text" id="pond-name" placeholder="Contoh: Kolam Gurame 3" class="w-full px-3.5 py-3 rounded-xl border-2 border-slate-400 bg-white text-sm font-extrabold text-black">
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label for="pond-fish" class="block text-xs font-black text-black mb-1.5">Jumlah Ikan Tebar (Ekor)</label>
+                        <input type="number" id="pond-fish" min="1" step="1" placeholder="1000" oninput="updatePondSeedPreview()" onchange="updatePondSeedPreview()" class="w-full px-3.5 py-3 rounded-xl border-2 border-slate-400 bg-white text-sm font-extrabold text-black">
+                    </div>
+                    <div>
+                        <label for="pond-kg-per-sak" class="block text-xs font-black text-black mb-1.5">Berat per Sak Pembesaran (Kg)</label>
+                        <input type="number" id="pond-kg-per-sak" min="1" step="1" value="30" oninput="updatePondSeedPreview()" onchange="updatePondSeedPreview()" class="w-full px-3.5 py-3 rounded-xl border-2 border-slate-400 bg-white text-sm font-extrabold text-black">
+                    </div>
+                </div>
+
+                <!-- Modal Bibit -->
+                <div class="bg-slate-100 border border-slate-400 rounded-2xl p-3.5">
+                    <div class="text-xs font-black text-black mb-2">Modal Bibit (Rp)</div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                            <label for="pond-seed-unit" class="block text-xs font-extrabold text-black mb-1">Harga per Ekor (Rp)</label>
+                            <input type="number" id="pond-seed-unit" min="0" step="100" placeholder="800" oninput="updatePondSeedPreview('unit')" onchange="updatePondSeedPreview('unit')" class="w-full px-3.5 py-2.5 rounded-xl border-2 border-slate-400 bg-white text-sm font-extrabold text-black">
+                        </div>
+                        <div>
+                            <label for="pond-seed-total" class="block text-xs font-extrabold text-black mb-1">Total Modal Bibit (Rp)</label>
+                            <input type="number" id="pond-seed-total" min="0" step="1000" placeholder="Terisi Otomatis" oninput="updatePondSeedPreview('total')" onchange="updatePondSeedPreview('total')" class="w-full px-3.5 py-2.5 rounded-xl border-2 border-slate-400 bg-white text-sm font-extrabold text-black">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Target Pakan Pembesaran -->
+                <div class="bg-slate-100 border border-slate-400 rounded-2xl p-3.5">
+                    <label for="pond-ratio" class="block text-xs font-black text-black mb-1.5">Target Pakan Pembesaran / 1.000 Ekor (Sak)</label>
+                    <input type="number" id="pond-ratio" min="1" max="100" step="0.5" value="22" oninput="updatePondSeedPreview()" onchange="updatePondSeedPreview()" class="w-full px-3.5 py-2.5 rounded-xl border-2 border-slate-400 bg-white text-sm font-extrabold text-black">
+                    <div class="flex flex-wrap items-center gap-1.5 mt-2">
+                        <span class="text-xs font-extrabold text-black">Cepat:</span>
+                        <button type="button" onclick="setPondRatioChip(20)" class="px-3 py-1 rounded-lg border-2 border-slate-400 bg-white hover:bg-slate-200 text-xs font-extrabold text-black cursor-pointer">20 sak</button>
+                        <button type="button" onclick="setPondRatioChip(22)" class="px-3 py-1 rounded-lg border-2 border-slate-400 bg-white hover:bg-slate-200 text-xs font-extrabold text-black cursor-pointer">22 sak</button>
+                        <button type="button" onclick="setPondRatioChip(24)" class="px-3 py-1 rounded-lg border-2 border-slate-400 bg-white hover:bg-slate-200 text-xs font-extrabold text-black cursor-pointer">24 sak</button>
+                        <button type="button" onclick="setPondRatioChip(26)" class="px-3 py-1 rounded-lg border-2 border-slate-400 bg-white hover:bg-slate-200 text-xs font-extrabold text-black cursor-pointer">26 sak</button>
+                    </div>
+                </div>
+
+                <!-- TARGET PAKAN PF (BIBIT) - OPSIONAL -->
+                <div class="bg-sky-50 border-2 border-sky-400 rounded-2xl p-3.5">
+                    <label class="flex items-center justify-between gap-3 cursor-pointer select-none">
+                        <span class="text-xs font-black text-black">Target Pakan PF (Bibit)</span>
+                        <input type="checkbox" id="pond-pf-enabled" onchange="togglePondPfSection()" class="w-5 h-5 rounded accent-sky-700 cursor-pointer shrink-0">
+                    </label>
+
+                    <div id="pond-pf-fields" class="hidden mt-3 pt-3 border-t border-sky-300 grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                            <label for="pond-pf-ratio" class="block text-xs font-black text-black mb-1">Jumlah Sak PF / 1.000 Ekor</label>
+                            <input type="number" id="pond-pf-ratio" min="0.5" max="50" step="0.5" value="2" oninput="updatePondSeedPreview()" onchange="updatePondSeedPreview()" class="w-full px-3 py-2 rounded-xl border-2 border-sky-500 bg-white text-sm font-extrabold text-black">
+                            <div class="flex flex-wrap items-center gap-1.5 mt-1.5">
+                                <button type="button" onclick="setPondPfRatioChip(2)" class="px-2.5 py-1 rounded-lg border-2 border-sky-500 bg-white hover:bg-sky-100 text-xs font-extrabold text-black cursor-pointer">2 sak / 1.000</button>
+                                <button type="button" onclick="setPondPfRatioChip(3)" class="px-2.5 py-1 rounded-lg border-2 border-sky-500 bg-white hover:bg-sky-100 text-xs font-extrabold text-black cursor-pointer">3 sak / 1.000</button>
+                            </div>
+                        </div>
+                        <div>
+                            <label for="pond-pf-kg-per-sak" class="block text-xs font-black text-black mb-1">Berat Sak PF (Kg)</label>
+                            <input type="number" id="pond-pf-kg-per-sak" min="1" step="1" value="10" oninput="updatePondSeedPreview()" onchange="updatePondSeedPreview()" class="w-full px-3 py-2 rounded-xl border-2 border-sky-500 bg-white text-sm font-extrabold text-black">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Pratinjau Target Total Kolam -->
+                <div class="bg-slate-100 border-2 border-slate-400 rounded-2xl p-3.5 text-center flex flex-col gap-1">
+                    <div class="text-xs font-extrabold text-black">Target Pakan Pembesaran</div>
+                    <div id="pond-quota-preview" class="text-lg font-black text-black">0 Sak (0 Kg)</div>
+                    <div id="pond-pf-quota-preview" class="hidden text-xs font-extrabold text-sky-950 pt-1 border-t border-slate-300">
+                        + Target Pakan PF (Bibit): 0 Sak (0 Kg)
+                    </div>
+                </div>
+
+                <div id="pond-error-box" class="hidden bg-red-50 border-2 border-red-500 text-red-950 p-3 rounded-xl text-xs font-extrabold"></div>
+            </div>
+
+            <div class="px-5 py-3.5 bg-slate-100 border-t border-slate-300 flex gap-2.5 shrink-0">
+                <button type="button" onclick="closeModal('modal-pond')" class="flex-1 py-3 px-4 rounded-xl text-sm font-extrabold bg-white text-black border-2 border-slate-400 cursor-pointer">Batal</button>
+                <button type="button" onclick="submitPond()" class="flex-[2] py-3 px-4 rounded-xl text-sm font-extrabold bg-slate-900 text-white cursor-pointer">Simpan Kolam</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- =====================================================================
+         MODAL 3: BELI / EDIT STOK PAKAN (TIPE PF BIBIT VS -1 s/d -4)
+         ===================================================================== -->
+    <div id="modal-batch" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="title-modal-batch" onclick="handleBackdropClick(event, 'modal-batch')">
+        <div class="modal-panel">
+            <div class="bg-slate-900 text-white px-5 py-4 flex items-center justify-between shrink-0">
+                <h3 id="title-modal-batch" class="text-base font-extrabold text-white">Beli Stok Pakan</h3>
+                <button type="button" onclick="closeModal('modal-batch')" class="w-9 h-9 rounded-xl bg-white/15 hover:bg-white/25 text-white text-xl font-bold flex items-center justify-center cursor-pointer" aria-label="Tutup">&times;</button>
+            </div>
+
+            <div class="p-5 overflow-y-auto flex flex-col gap-4">
+                <input type="hidden" id="batch-edit-id" value="">
+
+                <div>
+                    <label for="batch-brand" class="block text-xs font-black text-black mb-1.5">1. Merek Pakan</label>
+                    <input type="text" id="batch-brand" placeholder="Contoh: New Hope PF 800 atau Hi-Pro-Vite 781" class="w-full px-3.5 py-3 rounded-xl border-2 border-slate-400 bg-white text-sm font-extrabold text-black">
+                </div>
+
+                <div>
+                    <label class="block text-xs font-black text-black mb-1.5">2. Pilih Tipe / Ukuran Pakan</label>
+                    <input type="hidden" id="batch-size" value="-2 (Sedang)">
+                    <div class="grid grid-cols-2 gap-2" id="batch-size-pills">
+                        <button type="button" data-size="Tipe PF (Bibit)" onclick="selectBatchSize('Tipe PF (Bibit)')" class="size-pill-btn col-span-2 py-2.5 px-3 rounded-xl border-2 border-sky-500 bg-sky-50 text-xs font-extrabold text-black text-center cursor-pointer">
+                            Tipe PF (Bibit)
+                        </button>
+                        <button type="button" data-size="-1 (Halus)" onclick="selectBatchSize('-1 (Halus)')" class="size-pill-btn py-2.5 px-3 rounded-xl border-2 border-slate-400 bg-white text-xs font-extrabold text-black text-center cursor-pointer">
+                            -1 (Halus)
+                        </button>
+                        <button type="button" data-size="-2 (Sedang)" onclick="selectBatchSize('-2 (Sedang)')" class="size-pill-btn py-2.5 px-3 rounded-xl border-2 border-emerald-700 bg-emerald-100 text-xs font-extrabold text-black text-center cursor-pointer">
+                            &#10003; -2 (Sedang)
+                        </button>
+                        <button type="button" data-size="-3 (Besar)" onclick="selectBatchSize('-3 (Besar)')" class="size-pill-btn py-2.5 px-3 rounded-xl border-2 border-slate-400 bg-white text-xs font-extrabold text-black text-center cursor-pointer">
+                            -3 (Besar)
+                        </button>
+                        <button type="button" data-size="-4 (Jumbo)" onclick="selectBatchSize('-4 (Jumbo)')" class="size-pill-btn py-2.5 px-3 rounded-xl border-2 border-slate-400 bg-white text-xs font-extrabold text-black text-center cursor-pointer">
+                            -4 (Jumbo)
+                        </button>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label for="batch-saks" class="block text-xs font-black text-black mb-1.5">3. Jumlah Sak</label>
+                        <input type="number" id="batch-saks" min="0.1" step="0.5" placeholder="10" oninput="updateStockPreview()" onchange="updateStockPreview()" class="w-full px-3.5 py-3 rounded-xl border-2 border-slate-400 bg-white text-sm font-extrabold text-black">
+                    </div>
+                    <div>
+                        <label for="batch-kg-per-sak" class="block text-xs font-black text-black mb-1.5">Berat per Sak (Kg)</label>
+                        <input type="number" id="batch-kg-per-sak" min="1" step="1" value="30" oninput="updateStockPreview()" onchange="updateStockPreview()" class="w-full px-3.5 py-3 rounded-xl border-2 border-slate-400 bg-white text-sm font-extrabold text-black">
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label for="batch-price-sak" class="block text-xs font-black text-black mb-1.5">4. Harga per Sak (Rp)</label>
+                        <input type="number" id="batch-price-sak" min="0" step="1000" placeholder="360000" oninput="updateStockPreview('sak')" onchange="updateStockPreview('sak')" class="w-full px-3.5 py-3 rounded-xl border-2 border-slate-400 bg-white text-sm font-extrabold text-black">
+                    </div>
+                    <div>
+                        <label for="batch-total-price" class="block text-xs font-black text-black mb-1.5">Total Harga Beli (Rp)</label>
+                        <input type="number" id="batch-total-price" min="0" step="1000" placeholder="3600000" oninput="updateStockPreview('total')" onchange="updateStockPreview('total')" class="w-full px-3.5 py-3 rounded-xl border-2 border-slate-400 bg-white text-sm font-extrabold text-black">
+                    </div>
+                </div>
+
+                <div>
+                    <label for="batch-date" class="block text-xs font-black text-black mb-1.5">5. Tanggal Beli</label>
+                    <input type="datetime-local" id="batch-date" class="w-full px-3.5 py-2.5 rounded-xl border-2 border-slate-400 bg-white text-xs font-extrabold text-black">
+                </div>
+
+                <div class="bg-slate-100 border-2 border-slate-400 rounded-2xl p-3.5 text-center">
+                    <div class="text-xs font-extrabold text-black">Harga Satuan Pakan</div>
+                    <div id="batch-price-preview" class="text-base font-black text-black mt-1">Rp 0 / sak &bull; Rp 0 / kg</div>
+                </div>
+
+                <div id="batch-error-box" class="hidden bg-red-50 border-2 border-red-500 text-red-950 p-3 rounded-xl text-xs font-extrabold"></div>
+            </div>
+
+            <div class="px-5 py-3.5 bg-slate-100 border-t border-slate-300 flex gap-2.5 shrink-0">
+                <button type="button" onclick="closeModal('modal-batch')" class="flex-1 py-3 px-4 rounded-xl text-sm font-extrabold bg-white text-black border-2 border-slate-400 cursor-pointer">Batal</button>
+                <button type="button" onclick="submitStock()" class="flex-[2] py-3 px-4 rounded-xl text-sm font-extrabold bg-slate-900 text-white cursor-pointer">Simpan Stok</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- =====================================================================
+         MODAL 4: PANEN: [NAMA KOLAM] (LANGSUNG DARI KARTU KOLAM, TANPA DROPDOWN)
+         ===================================================================== -->
+    <div id="modal-harvest" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="title-modal-harvest" onclick="handleBackdropClick(event, 'modal-harvest')">
+        <div class="modal-panel">
+            <div class="bg-slate-900 text-white px-5 py-4 flex items-center justify-between shrink-0">
+                <div>
+                    <h3 id="title-modal-harvest" class="text-base font-extrabold text-white">Panen: Kolam Gurame 1</h3>
+                    <p id="sub-modal-harvest" class="text-xs font-bold text-amber-300">Sisa Coba Gratis: 35 dari 35 Klik Fitur</p>
+                </div>
+                <button type="button" onclick="closeModal('modal-harvest')" class="w-9 h-9 rounded-xl bg-white/15 hover:bg-white/25 text-white text-xl font-bold flex items-center justify-center cursor-pointer" aria-label="Tutup">&times;</button>
+            </div>
+
+            <div class="p-5 overflow-y-auto flex flex-col gap-4">
+                <input type="hidden" id="harvestPondId" value="">
+
+                <!-- Ringkasan Otomatis Kolam yang Dipanen -->
+                <div id="harvest-summary-box"></div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label for="harvest-kg" class="block text-xs font-black text-black mb-1.5">Total Berat Panen (Kg)</label>
+                        <input type="number" id="harvest-kg" min="0" step="0.1" placeholder="Contoh: 950" oninput="updateHarvestPreview()" onchange="updateHarvestPreview()" class="w-full px-3.5 py-3 rounded-xl border-2 border-slate-400 bg-white text-sm font-extrabold text-black">
+                    </div>
+                    <div>
+                        <label for="harvest-price-kg" class="block text-xs font-black text-black mb-1.5">Harga Jual per Kg (Rp)</label>
+                        <input type="number" id="harvest-price-kg" min="0" step="500" placeholder="Contoh: 25000" oninput="updateHarvestPreview()" onchange="updateHarvestPreview()" class="w-full px-3.5 py-3 rounded-xl border-2 border-slate-400 bg-white text-sm font-extrabold text-black">
+                    </div>
+                </div>
+
+                <!-- Kalkulasi Hasil Penjualan, Untung Bersih & FCR -->
+                <div id="harvest-profit-preview" class="bg-slate-100 border-2 border-slate-400 rounded-2xl p-3.5 text-xs font-bold text-black">
+                    Isi berat panen dan harga jual per kg untuk melihat untung bersih.
+                </div>
+            </div>
+
+            <div class="px-5 py-3.5 bg-slate-100 border-t border-slate-300 flex gap-2.5 shrink-0">
+                <button type="button" onclick="closeModal('modal-harvest')" class="flex-1 py-3 px-4 rounded-xl text-sm font-extrabold bg-white text-black border-2 border-slate-400 cursor-pointer">Batal</button>
+                <button type="button" onclick="submitHarvest()" class="flex-[2] py-3 px-4 rounded-xl text-sm font-extrabold bg-emerald-700 hover:bg-emerald-800 text-white inline-flex items-center justify-center gap-2 cursor-pointer">
+                    Simpan Hasil Panen
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- =====================================================================
+         MODAL 5: KONFIRMASI HAPUS DATA
+         ===================================================================== -->
+    <div id="modal-confirm" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="confirm-modal-title" onclick="handleBackdropClick(event, 'modal-confirm')">
+        <div class="modal-panel modal-panel-sm">
+            <div class="bg-slate-900 text-white px-5 py-4 flex items-center justify-between">
+                <h3 id="confirm-modal-title" class="text-base font-extrabold text-white">Konfirmasi Hapus</h3>
+                <button type="button" onclick="closeModal('modal-confirm')" class="w-8 h-8 rounded-xl bg-white/15 hover:bg-white/25 text-white text-lg font-bold flex items-center justify-center cursor-pointer">&times;</button>
+            </div>
+            <div class="p-5">
+                <p id="confirm-modal-desc" class="text-sm font-bold text-black leading-relaxed"></p>
+            </div>
+            <div class="px-5 py-3.5 bg-slate-100 border-t border-slate-300 flex gap-2.5">
+                <button type="button" onclick="closeModal('modal-confirm')" class="flex-1 py-2.5 px-4 rounded-xl text-sm font-extrabold bg-white text-black border-2 border-slate-400 cursor-pointer">Batal</button>
+                <button type="button" id="btn-confirm-yes" class="flex-1 py-2.5 px-4 rounded-xl text-sm font-extrabold bg-red-600 hover:bg-red-700 text-white cursor-pointer">Ya, Hapus</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- =====================================================================
+         MODAL 6: NOTIFIKASI KUOTA 35 KLIK HABIS -> WHATSAPP ADMIN
+         ===================================================================== -->
+    <div id="modal-premium" class="modal-backdrop" style="z-index: 60;" role="dialog" aria-modal="true" aria-labelledby="premium-modal-title" onclick="handleBackdropClick(event, 'modal-premium')">
+        <div class="modal-panel modal-panel-sm">
+            <div class="app-header-grad text-white px-5 pt-6 pb-5 text-center relative">
+                <button type="button" onclick="closeModal('modal-premium')" class="absolute top-3.5 right-3.5 w-8 h-8 rounded-xl bg-white/15 hover:bg-white/25 text-white text-lg font-bold flex items-center justify-center cursor-pointer" aria-label="Tutup">&times;</button>
+                <div class="w-14 h-14 rounded-2xl mx-auto mb-3 bg-amber-400/20 border border-amber-300/50 flex items-center justify-center text-amber-300" aria-hidden="true">
+                    <svg class="w-7 h-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                        <rect x="3" y="11" width="18" height="11" rx="2"/>
+                        <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+                    </svg>
+                </div>
+                <span class="inline-block px-3 py-0.5 rounded-full text-xs font-extrabold bg-amber-400 text-black mb-1.5">
+                    Versi Penuh Tanpa Batas
+                </span>
+                <h3 id="premium-modal-title" class="text-lg font-extrabold leading-snug text-white">Kuota 35 Klik Fitur Demo Sudah Habis</h3>
+            </div>
+
+            <div class="p-5 flex flex-col gap-3.5">
+                <p id="premium-modal-desc" class="text-xs font-bold text-black leading-relaxed text-center">
+                    Terima kasih sudah mencoba versi demo! Hubungi Admin WhatsApp untuk mengaktifkan Versi Penuh selamanya tanpa batas klik.
+                </p>
+
+                <div class="bg-slate-900 text-white rounded-2xl p-3.5 text-center">
+                    <div class="text-xs font-bold text-white uppercase tracking-wider">ID Perangkat HP Anda</div>
+                    <div id="demo-device-id-box" class="text-base font-mono font-extrabold text-amber-300 tracking-wider mt-0.5 select-all">JBN-DEMO-0001</div>
+                </div>
+            </div>
+
+            <div class="px-5 py-3.5 bg-slate-100 border-t border-slate-300 flex flex-col gap-2">
+                <a id="btn-wa-activate-link" href="https://wa.me/6281934259349" target="_blank" rel="noopener noreferrer" class="w-full py-3 px-4 rounded-xl text-sm font-extrabold bg-emerald-600 hover:bg-emerald-500 text-white border border-emerald-500 shadow-sm inline-flex items-center justify-center gap-2 transition-colors">
+                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+                    Hubungi WhatsApp 0819-3425-9349
+                </a>
+                <button type="button" onclick="closeModal('modal-premium')" class="w-full py-2.5 px-3 rounded-xl text-xs font-extrabold bg-white hover:bg-slate-100 text-black border-2 border-slate-400 cursor-pointer">
+                    Tutup
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- =====================================================================
+         MODAL 7: CETAK / SIMPAN LAPORAN PDF
+         ===================================================================== -->
+    <div id="modal-pdf" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="title-modal-pdf" onclick="handleBackdropClick(event, 'modal-pdf')">
+        <div class="modal-panel modal-panel-lg">
+            <div class="bg-slate-900 text-white px-5 py-4 flex items-center justify-between shrink-0 no-print">
+                <h3 id="title-modal-pdf" class="text-base font-extrabold text-white">Laporan PDF Kolam &amp; Panen</h3>
+                <button type="button" onclick="closeModal('modal-pdf')" class="w-9 h-9 rounded-xl bg-white/15 hover:bg-white/25 text-white text-xl font-bold flex items-center justify-center cursor-pointer" aria-label="Tutup">&times;</button>
+            </div>
+
+            <div class="p-5 overflow-y-auto flex flex-col gap-4">
+                <div class="no-print">
+                    <label for="pdf-pond-selector" class="block text-xs font-black text-black mb-1.5">Pilih Laporan Kolam</label>
+                    <select id="pdf-pond-selector" class="w-full px-3.5 py-3 rounded-xl border-2 border-slate-400 bg-white text-sm font-extrabold text-black" onchange="renderPdfPreview()"></select>
+                </div>
+
+                <div id="pdf-preview-sheet" class="pdf-sheet"></div>
+            </div>
+
+            <div class="px-5 py-3.5 bg-slate-100 border-t border-slate-300 flex flex-wrap gap-2.5 shrink-0 no-print">
+                <button type="button" onclick="printPdfDocument()" class="w-full py-3 px-4 rounded-xl text-sm font-extrabold bg-slate-900 hover:bg-black text-white inline-flex items-center justify-center gap-2 cursor-pointer">
+                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect width="12" height="8" x="6" y="14"/></svg>
+                    Cetak / Simpan Laporan PDF
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- NOTIFIKASI SINGKAT (TOAST) -->
+    <div id="toast" class="fixed top-20 left-1/2 -translate-x-1/2 z-[70] bg-slate-950 text-white px-4 py-2.5 rounded-full text-xs font-extrabold shadow-xl border border-slate-600 hidden items-center gap-2 max-w-[92vw]" role="status" aria-live="polite">
+        <span class="w-2 h-2 rounded-full bg-emerald-400 shrink-0"></span>
+        <span id="toast-message">Berhasil</span>
+    </div>
+
+    <!-- =====================================================================
+         LOGIKA APLIKASI (VERSI DEMO - KONTRAS HITAM PEKAT, 35 KLIK FITUR)
+         ===================================================================== -->
+    <script>
+        (function () {
+            "use strict";
+
+            var MAX_DEMO_FEATURE_CLICKS = 35;
+            var LOW_STOCK_THRESHOLD_SAK = 1.0; // Peringatan stok menipis jika sisa < 1 sak
+            var SELLER_WA_NUMBER = "6281934259349";
+            var STORAGE_KEY = "ap_demo_v15_clean35";
+            var DEVICE_ID_KEY = "ap_demo_device_id_v1";
+            var FONT_SIZE_KEY = "ap_demo_font_size_v2";
+            var memoryFallbackStorage = {};
+
+            function safeGetItem(key) {
+                try {
+                    return window.localStorage.getItem(key);
+                } catch (err) {
+                    return memoryFallbackStorage[key] || null;
+                }
+            }
+
+            function safeSetItem(key, val) {
+                memoryFallbackStorage[key] = val;
+                try {
+                    window.localStorage.setItem(key, val);
+                } catch (err) {}
+            }
+
+            function getDemoDeviceId() {
+                var existing = safeGetItem(DEVICE_ID_KEY);
+                if (existing) return existing;
+                var chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+                var part = function () {
+                    var s = "";
+                    for (var i = 0; i < 4; i++) {
+                        s += chars.charAt(Math.floor(Math.random() * chars.length));
+                    }
+                    return s;
+                };
+                var id = "JBN-" + part() + "-" + part();
+                safeSetItem(DEVICE_ID_KEY, id);
+                return id;
+            }
+
+            var demoDeviceId = getDemoDeviceId();
+
+            function getWaOrderTemplate() {
+                return (
+                    "Halo Admin, saya ingin aktivasi aplikasi *Administrasi Perikanan (Versi Penuh)*.\n" +
+                    "• ID Perangkat HP saya: *" + demoDeviceId + "*\n" +
+                    "• Nama Tambak / Pembeli: "
+                );
+            }
+
+            function setupHeaderWaLinks() {
+                var actLink = document.getElementById("header-wa-activate");
+                if (actLink) {
+                    actLink.href = "https://wa.me/" + SELLER_WA_NUMBER + "?text=" + encodeURIComponent(getWaOrderTemplate());
+                }
+            }
+
+            // =================================================================
+            // PENGATUR UKURAN HURUF (GRATIS 0 KLIK): -A (13px), A (15px), +A (18px)
+            // =================================================================
+            window.setAppFontSize = function (sizePx) {
+                var valid = (sizePx === "13" || sizePx === "15" || sizePx === "18") ? sizePx : "15";
+                document.documentElement.style.fontSize = valid + "px";
+                safeSetItem(FONT_SIZE_KEY, valid);
+
+                ["13", "15", "18"].forEach(function (sz) {
+                    var btn = document.getElementById("font-btn-" + sz);
+                    if (!btn) return;
+                    if (sz === valid) {
+                        btn.className = "px-2.5 py-1.5 rounded-lg text-xs font-extrabold transition-colors cursor-pointer bg-white text-black shadow-sm";
+                    } else {
+                        btn.className = "px-2.5 py-1.5 rounded-lg text-xs font-extrabold transition-colors cursor-pointer text-white hover:bg-white/10";
+                    }
+                });
+            };
+
+            function makeFeedKey(brand, size) {
+                return String(brand || "").trim() + "|" + String(size || "").trim();
+            }
+
+            // Kategori pakan: 'pf' (Tipe PF Bibit) atau 'pembesaran' (-1, -2, -3, -4)
+            function getFeedCategoryFromSize(sizeLabel) {
+                var s = String(sizeLabel || "").toLowerCase();
+                return s.indexOf("pf") !== -1 ? "pf" : "pembesaran";
+            }
+
+            function toDatetimeLocalValue(isoStr) {
+                var d = isoStr ? new Date(isoStr) : new Date();
+                if (isNaN(d.getTime())) d = new Date();
+                var pad = function (n) { return n < 10 ? "0" + n : String(n); };
+                return (
+                    d.getFullYear() + "-" +
+                    pad(d.getMonth() + 1) + "-" +
+                    pad(d.getDate()) + "T" +
+                    pad(d.getHours()) + ":" +
+                    pad(d.getMinutes())
+                );
+            }
+
+            function isPfTargetCompleted(pond) {
+                if (!pond || !pond.pfEnabled) return false;
+                var pfRatio = Number(pond.pfRatioPer1000) || 2;
+                var pfTargetSaks = (pond.fishCount / 1000) * pfRatio;
+                var pfUsedSaks = Number(pond.usedPfSaks) || 0;
+                return pfTargetSaks > 0 && pfUsedSaks >= (pfTargetSaks - 0.001);
+            }
+
+            // =================================================================
+            // DATA AWAL BERSIH DARI NOL (AGAR CALON PEMBELI BEBAS EKSPLOR SENDIRI)
+            // =================================================================
+            function getInitialDemoData() {
+                return {
+                    featureClicksUsed: 0,
+                    batches: [],
+                    ponds: [],
+                    feedHistory: [],
+                    harvestArchive: []
+                };
+            }
+
+            function loadState() {
+                var raw = safeGetItem(STORAGE_KEY);
+                if (raw) {
+                    try {
+                        var parsed = JSON.parse(raw);
+                        if (parsed && Array.isArray(parsed.ponds) && Array.isArray(parsed.batches)) {
+                            parsed.featureClicksUsed = Number(parsed.featureClicksUsed) || 0;
+                            parsed.feedHistory = Array.isArray(parsed.feedHistory) ? parsed.feedHistory : [];
+                            parsed.harvestArchive = Array.isArray(parsed.harvestArchive) ? parsed.harvestArchive : [];
+                            return parsed;
+                        }
+                    } catch (e) {}
+                }
+                var fresh = getInitialDemoData();
+                safeSetItem(STORAGE_KEY, JSON.stringify(fresh));
+                return fresh;
+            }
+
+            var state = loadState();
+            var feedUnit = "kg";
+            var selectedFeedCategoryStep = "pembesaran";
+            var selectedFeedTypeKey = "";
+            var lastSeedEdited = "unit";
+            var lastBatchPriceEdited = "sak";
+            var expandedPondHistoryIds = {};
+
+            function saveState() {
+                safeSetItem(STORAGE_KEY, JSON.stringify(state));
+            }
+
+            function getRemainingClicks() {
+                return Math.max(0, MAX_DEMO_FEATURE_CLICKS - (Number(state.featureClicksUsed) || 0));
+            }
+
+            function ensureQuotaAvailable() {
+                if (getRemainingClicks() <= 0) {
+                    window.openPremiumModal(
+                        "Kuota 35 Klik Fitur Demo Sudah Habis",
+                        "Anda sudah menggunakan seluruh 35 kali simpan/aksi fitur di Versi Demo. Hubungi Admin WhatsApp 0819-3425-9349 untuk mengaktifkan Versi Penuh."
+                    );
+                    return false;
+                }
+                return true;
+            }
+
+            function consumeFeatureClick() {
+                if (getRemainingClicks() <= 0) {
+                    window.openPremiumModal(
+                        "Kuota 35 Klik Fitur Demo Sudah Habis",
+                        "Anda sudah menggunakan seluruh 35 kali simpan/aksi fitur di Versi Demo. Hubungi Admin WhatsApp 0819-3425-9349 untuk mengaktifkan Versi Penuh."
+                    );
+                    return false;
+                }
+                state.featureClicksUsed = (Number(state.featureClicksUsed) || 0) + 1;
+                saveState();
+                updateTrialCounters();
+                return true;
+            }
+
+            function parseNum(val) {
+                if (val === null || val === undefined) return 0;
+                var clean = String(val).trim().replace(/,/g, ".");
+                var n = parseFloat(clean);
+                return isNaN(n) ? 0 : n;
+            }
+
+            function formatRp(num) {
+                var val = Math.round(Number(num) || 0);
+                var sign = val < 0 ? "-" : "";
+                return sign + "Rp " + Math.abs(val).toLocaleString("id-ID");
+            }
+
+            function formatNum(num, maxDec) {
+                var dec = typeof maxDec === "number" ? maxDec : 2;
+                return (Number(num) || 0).toLocaleString("id-ID", {
+                    minimumFractionDigits: 0,
+                    maximumFractionDigits: dec
+                });
+            }
+
+            function formatWeightLabel(kgVal) {
+                var kg = Number(kgVal) || 0;
+                if (kg > 0 && kg < 1) {
+                    return formatNum(kg * 1000, 0) + " gram (" + formatNum(kg, 3) + " kg)";
+                }
+                return formatNum(kg, 2) + " kg";
+            }
+
+            function formatDate(iso) {
+                try {
+                    var d = new Date(iso);
+                    return d.toLocaleDateString("id-ID", {
+                        day: "numeric",
+                        month: "short",
+                        year: "numeric",
+                        hour: "2-digit",
+                        minute: "2-digit"
+                    });
+                } catch (e) {
+                    return "-";
+                }
+            }
+
+            function escapeHtml(str) {
+                return String(str || "")
+                    .replace(/&/g, "&amp;")
+                    .replace(/</g, "&lt;")
+                    .replace(/>/g, "&gt;")
+                    .replace(/"/g, "&quot;");
+            }
+
+            function getDefaultKgPerSak() {
+                var active = state.batches.find(function (b) { return b.remainingSaks > 0.0001; });
+                if (active) return active.kgPerSak;
+                if (state.batches.length > 0) return state.batches[state.batches.length - 1].kgPerSak;
+                return 30;
+            }
+
+            function getGroupedFeedTypes(includeEmpty, filterCategory) {
+                var map = {};
+                var order = [];
+
+                state.batches.forEach(function (b) {
+                    var cat = getFeedCategoryFromSize(b.size);
+                    if (filterCategory && cat !== filterCategory) return;
+
+                    var key = makeFeedKey(b.brand, b.size);
+                    if (!map[key]) {
+                        map[key] = {
+                            key: key,
+                            brand: b.brand,
+                            size: b.size,
+                            category: cat,
+                            totalSaks: 0,
+                            totalKg: 0,
+                            nextPricePerSak: b.pricePerSak,
+                            nextKgPerSak: b.kgPerSak,
+                            foundActivePrice: false,
+                            batches: []
+                        };
+                        order.push(key);
+                    }
+                    map[key].batches.push(b);
+                    if (b.remainingSaks > 0.0001) {
+                        if (!map[key].foundActivePrice) {
+                            map[key].nextPricePerSak = b.pricePerSak;
+                            map[key].nextKgPerSak = b.kgPerSak;
+                            map[key].foundActivePrice = true;
+                        }
+                        map[key].totalSaks += b.remainingSaks;
+                        map[key].totalKg += b.remainingSaks * b.kgPerSak;
+                    }
+                });
+
+                var list = order.map(function (k) { return map[k]; });
+                if (!includeEmpty) {
+                    list = list.filter(function (item) { return item.totalSaks > 0.0001; });
+                }
+                return list;
+            }
+
+            window.showToast = function (msg) {
+                var toast = document.getElementById("toast");
+                var msgEl = document.getElementById("toast-message");
+                if (!toast || !msgEl) return;
+                msgEl.textContent = msg;
+                toast.classList.remove("hidden");
+                toast.classList.add("flex");
+                clearTimeout(window._toastTimer);
+                window._toastTimer = setTimeout(function () {
+                    toast.classList.add("hidden");
+                    toast.classList.remove("flex");
+                }, 3200);
+            };
+
+            // =================================================================
+            // MODAL & POPUP KUOTA HABIS
+            // =================================================================
+            window.openModal = function (id) {
+                var el = document.getElementById(id);
+                if (el) el.classList.add("open");
+            };
+
+            window.closeModal = function (id) {
+                var el = document.getElementById(id);
+                if (el) el.classList.remove("open");
+            };
+
+            window.handleBackdropClick = function (e, id) {
+                if (e && e.target && e.target.id === id) {
+                    window.closeModal(id);
+                }
+            };
+
+            window.openPremiumModal = function (featureTitle, customDesc) {
+                var titleEl = document.getElementById("premium-modal-title");
+                var descEl = document.getElementById("premium-modal-desc");
+                var waBtn = document.getElementById("btn-wa-activate-link");
+                var devBox = document.getElementById("demo-device-id-box");
+
+                if (titleEl) titleEl.textContent = featureTitle || "Kuota 35 Klik Fitur Demo Sudah Habis";
+                if (descEl) {
+                    descEl.textContent = customDesc || "Terima kasih sudah mencoba versi demo! Hubungi Admin WhatsApp 0819-3425-9349 untuk mengaktifkan Versi Penuh.";
+                }
+                if (devBox) devBox.textContent = demoDeviceId;
+                if (waBtn) {
+                    waBtn.href = "https://wa.me/" + SELLER_WA_NUMBER + "?text=" + encodeURIComponent(getWaOrderTemplate());
+                }
+                window.openModal("modal-premium");
+            };
+
+            function openConfirmDialog(title, desc, onConfirm) {
+                if (!ensureQuotaAvailable()) return;
+                document.getElementById("confirm-modal-title").textContent = title;
+                document.getElementById("confirm-modal-desc").textContent = desc;
+                var yesBtn = document.getElementById("btn-confirm-yes");
+                yesBtn.onclick = function () {
+                    window.closeModal("modal-confirm");
+                    if (typeof onConfirm === "function") onConfirm();
+                };
+                window.openModal("modal-confirm");
+            }
+
+            // Navigasi Tab Halaman: GRATIS 0 KLIK
+            window.switchTab = function (tabName) {
+                document.querySelectorAll(".tab-view").forEach(function (sec) {
+                    sec.classList.add("hidden");
+                });
+                var target = document.getElementById("view-" + tabName);
+                if (target) target.classList.remove("hidden");
+
+                document.querySelectorAll(".tab-btn").forEach(function (btn) {
+                    var isAct = btn.getAttribute("data-tab") === tabName;
+                    if (isAct) {
+                        btn.className = "tab-btn flex-1 py-3 px-4 rounded-xl text-sm font-extrabold flex items-center justify-center gap-2 transition-colors bg-slate-900 text-white shadow-sm cursor-pointer";
+                    } else {
+                        btn.className = "tab-btn flex-1 py-3 px-4 rounded-xl text-sm font-extrabold flex items-center justify-center gap-2 transition-colors text-black hover:bg-slate-100 cursor-pointer";
+                    }
+                });
+
+                document.querySelectorAll(".mobile-tab-btn").forEach(function (btn) {
+                    var isAct = btn.getAttribute("data-tab") === tabName;
+                    if (isAct) {
+                        btn.className = "mobile-tab-btn flex flex-col items-center justify-center gap-1 text-xs font-black text-black bg-slate-100 cursor-pointer";
+                    } else {
+                        btn.className = "mobile-tab-btn flex flex-col items-center justify-center gap-1 text-xs font-bold text-black cursor-pointer";
+                    }
+                });
+
+                window.renderAll();
+            };
+
+            // Buka/tutup rincian riwayat pemberian pakan per kolam: GRATIS 0 KLIK
+            window.togglePondHistory = function (groupKey) {
+                expandedPondHistoryIds[groupKey] = !expandedPondHistoryIds[groupKey];
+                renderHistory();
+            };
+
+            // =================================================================
+            // TAMPILKAN SEMUA DATA
+            // =================================================================
+            window.renderAll = function () {
+                try {
+                    updateTrialCounters();
+                    renderLowStockAlerts();
+                    renderSummary();
+                    renderPonds();
+                    renderBatches();
+                    renderHistory();
+                } catch (e) {}
+            };
+
+            function updateTrialCounters() {
+                var rem = getRemainingClicks();
+                var hEl = document.getElementById("header-trial-quota");
+                var sEl = document.getElementById("sub-modal-feed");
+                var hvEl = document.getElementById("sub-modal-harvest");
+                var label = "Sisa Coba Gratis: " + rem + " dari " + MAX_DEMO_FEATURE_CLICKS + " Klik Fitur";
+
+                if (hEl) {
+                    hEl.textContent = label;
+                    hEl.className = rem <= 5
+                        ? "text-xs font-extrabold text-red-300"
+                        : "text-xs font-extrabold text-amber-300";
+                }
+                if (sEl) sEl.textContent = label;
+                if (hvEl) hvEl.textContent = label;
+            }
+
+            function renderLowStockAlerts() {
+                var container = document.getElementById("low-stock-alert-container");
+                if (!container) return;
+
+                var allGroups = getGroupedFeedTypes(true, null);
+                var lowItems = allGroups.filter(function (g) {
+                    return g.totalSaks < LOW_STOCK_THRESHOLD_SAK;
+                });
+
+                if (lowItems.length === 0) {
+                    container.innerHTML = "";
+                    container.classList.add("hidden");
+                    return;
+                }
+
+                container.classList.remove("hidden");
+                container.innerHTML = lowItems.map(function (item) {
+                    var isEmpty = item.totalSaks <= 0.0001;
+                    var boxColor = isEmpty
+                        ? "bg-red-100 border-2 border-red-500 text-black"
+                        : "bg-amber-100 border-2 border-amber-500 text-black";
+                    var iconColor = isEmpty ? "text-red-800" : "text-amber-800";
+                    var statusText = isEmpty
+                        ? "Stok pakan <strong>" + escapeHtml(item.brand) + "</strong> (" + escapeHtml(item.size) + ") <strong>HABIS (0 sak)</strong>!"
+                        : "Stok Menipis! <strong>" + escapeHtml(item.brand) + "</strong> (" + escapeHtml(item.size) + ") sisa <strong>" + formatNum(item.totalSaks) + " sak (" + formatNum(item.totalKg) + " kg)</strong>.";
+
+                    return (
+                        '<div class="rounded-2xl px-4 py-3 flex items-center justify-between gap-3 shadow-sm ' + boxColor + '">' +
+                            '<div class="flex items-start gap-2.5 text-xs font-bold leading-relaxed text-black">' +
+                                '<svg class="w-5 h-5 shrink-0 mt-0.5 ' + iconColor + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>' +
+                                '<span>' + statusText + '</span>' +
+                            '</div>' +
+                            '<button type="button" onclick="openStockModal(null, \'' + escapeHtml(item.brand) + '\', \'' + escapeHtml(item.size) + '\')" class="px-3 py-1.5 rounded-xl text-xs font-extrabold bg-slate-900 hover:bg-black text-white shrink-0 cursor-pointer">' +
+                                '+ Beli Stok' +
+                            '</button>' +
+                        '</div>'
+                    );
+                }).join("");
+            }
+
+            function renderSummary() {
+                var totalSak = 0, totalKg = 0, totalStockVal = 0;
+                state.batches.forEach(function (b) {
+                    if (b.remainingSaks > 0.0001) {
+                        totalSak += b.remainingSaks;
+                        totalKg += b.remainingSaks * b.kgPerSak;
+                        totalStockVal += b.remainingSaks * b.pricePerSak;
+                    }
+                });
+
+                var activeGroups = getGroupedFeedTypes(false, null);
+                var totalSeedCost = 0, totalFeedCost = 0, totalFish = 0;
+                state.ponds.forEach(function (p) {
+                    totalSeedCost += Number(p.seedCost) || 0;
+                    totalFeedCost += Number(p.totalFeedCost) || 0;
+                    totalFish += Number(p.fishCount) || 0;
+                });
+
+                document.getElementById("stat-warehouse-sak").textContent = formatNum(totalSak) + " Sak";
+                document.getElementById("stat-warehouse-kg").textContent = formatNum(totalKg) + " kg tersedia";
+                document.getElementById("stat-warehouse-value").textContent = formatRp(totalStockVal);
+                document.getElementById("stat-active-batches").textContent = activeGroups.length + " jenis pakan";
+                document.getElementById("stat-ponds-seed").textContent = formatRp(totalSeedCost);
+                document.getElementById("stat-ponds-fish").textContent = formatNum(totalFish, 0) + " ekor ikan";
+                document.getElementById("stat-ponds-total-modal").textContent = formatRp(totalSeedCost + totalFeedCost);
+                document.getElementById("stat-ponds-feed-sub").textContent = "Pakan: " + formatRp(totalFeedCost);
+            }
+
+            function renderPonds() {
+                var container = document.getElementById("ponds-container");
+                if (!container) return;
+
+                if (state.ponds.length === 0) {
+                    container.innerHTML =
+                        '<div class="col-span-full card-surface p-6 text-center">' +
+                            '<div class="text-base font-black text-black">Belum Ada Kolam</div>' +
+                            '<button type="button" onclick="openPondModal(null)" class="mt-3 px-4 py-2.5 rounded-xl text-sm font-extrabold bg-slate-900 text-white cursor-pointer">+ Tambah Kolam Baru</button>' +
+                        '</div>';
+                    return;
+                }
+
+                container.innerHTML = state.ponds.map(function (pond) {
+                    var pondKgPerSak = Number(pond.kgPerSak) || getDefaultKgPerSak();
+                    var targetSaks = (pond.fishCount / 1000) * pond.targetRatioPer1000;
+                    var targetKg = targetSaks * pondKgPerSak;
+                    var remSaks = Math.max(0, targetSaks - pond.usedSaks);
+                    var remKg = Math.max(0, targetKg - pond.usedKg);
+                    var pct = targetSaks > 0 ? (pond.usedSaks / targetSaks) * 100 : 0;
+                    var cappedPct = Math.min(100, Math.max(0, pct));
+
+                    // Badge status pakan pembesaran: "Aman", "Hampir Panen" (>= 85% atau sisa <= 1.5 sak), "Lewat Target" (>= 100%)
+                    var badgeClass = "bg-slate-200 text-black border-slate-500";
+                    var fillClass = "bg-slate-900";
+                    var statusLabel = "Aman";
+                    if (pct >= 100) {
+                        badgeClass = "bg-red-200 text-black border-red-600";
+                        fillClass = "bg-red-600";
+                        statusLabel = "Lewat Target";
+                    } else if (pct >= 85 || (targetSaks > 0 && remSaks <= 1.5)) {
+                        badgeClass = "bg-amber-300 text-black border-amber-600";
+                        fillClass = "bg-amber-500";
+                        statusLabel = "Hampir Panen";
+                    }
+
+                    // Active feed pill
+                    var latestKey = pond.lastFeedCategory === "pf"
+                        ? (pond.lastFeedKeyPf || pond.lastFeedKeyPembesaran)
+                        : (pond.lastFeedKeyPembesaran || pond.lastFeedKeyPf);
+
+                    var activeFeedLabel = "";
+                    if (latestKey && latestKey.indexOf("|") !== -1) {
+                        var parts = latestKey.split("|");
+                        activeFeedLabel =
+                            '<div class="mt-2 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-emerald-100 border border-emerald-500 text-xs font-extrabold text-black">' +
+                                '<span class="w-2 h-2 rounded-full bg-emerald-700 shrink-0"></span>' +
+                                '<span>Pakan aktif: ' + escapeHtml(parts[0]) + ' (' + escapeHtml(parts[1]) + ')</span>' +
+                            '</div>';
+                    } else {
+                        activeFeedLabel =
+                            '<div class="mt-2 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-200 border border-slate-400 text-xs font-extrabold text-black">' +
+                                '<span>Pakan aktif: Belum ada</span>' +
+                            '</div>';
+                    }
+
+                    // Optional PF (Bibit) display:
+                    // - Jika belum full: tampilkan kotak ringkas + bar biru
+                    // - Jika sudah full: menciut otomatis menjadi satu baris status "✓ Target Pakan PF Selesai" | "{used} / {target} sak"
+                    var pfSectionHtml = "";
+                    if (pond.pfEnabled) {
+                        var pfRatio = Number(pond.pfRatioPer1000) || 2;
+                        var pfKgSak = Number(pond.pfKgPerSak) || 10;
+                        var pfTargetSaks = (pond.fishCount / 1000) * pfRatio;
+                        var pfTargetKg = pfTargetSaks * pfKgSak;
+                        var pfUsedSaks = Number(pond.usedPfSaks) || 0;
+                        var pfUsedKg = Number(pond.usedPfKg) || 0;
+                        var pfRemSaks = Math.max(0, pfTargetSaks - pfUsedSaks);
+                        var pfRemKg = Math.max(0, pfTargetKg - pfUsedKg);
+                        var pfDone = pfTargetSaks > 0 && pfUsedSaks >= (pfTargetSaks - 0.001);
+
+                        if (pfDone) {
+                            pfSectionHtml =
+                                '<div class="mt-3 bg-emerald-100 border border-emerald-600 rounded-xl px-3 py-2 flex items-center justify-between gap-2 text-xs text-black">' +
+                                    '<span class="font-black">&#10003; Target Pakan PF Selesai</span>' +
+                                    '<span class="font-extrabold whitespace-nowrap">' + formatNum(pfUsedSaks) + ' / ' + formatNum(pfTargetSaks) + ' sak</span>' +
+                                '</div>';
+                        } else {
+                            var pfPct = pfTargetSaks > 0 ? Math.min(100, Math.max(0, (pfUsedSaks / pfTargetSaks) * 100)) : 0;
+                            pfSectionHtml =
+                                '<div class="mt-3 bg-sky-100 border border-sky-500 rounded-xl p-2.5">' +
+                                    '<div class="flex justify-between items-center text-xs mb-1 gap-2 text-black">' +
+                                        '<span class="font-black">Target Pakan PF (Bibit)</span>' +
+                                        '<span class="font-extrabold">' + formatNum(pfUsedSaks) + ' / ' + formatNum(pfTargetSaks) + ' sak</span>' +
+                                    '</div>' +
+                                    '<div class="w-full h-2.5 bg-white rounded-full p-0.5 border border-sky-500 overflow-hidden">' +
+                                        '<div class="h-full rounded-full bg-sky-700 transition-all duration-300" style="width:' + pfPct + '%;"></div>' +
+                                    '</div>' +
+                                    '<div class="text-xs font-extrabold text-black mt-1">' +
+                                        'Sisa jatah PF: ' + formatNum(pfRemSaks) + ' sak (' + formatNum(pfRemKg) + ' kg) &bull; ' + formatNum(pfRatio) + ' sak/1.000' +
+                                    '</div>' +
+                                '</div>';
+                        }
+                    }
+
+                    return (
+                        '<div class="card-surface p-4 flex flex-col justify-between gap-3.5">' +
+                            '<div>' +
+                                '<div class="flex items-start justify-between gap-2">' +
+                                    '<div>' +
+                                        '<div class="flex items-center gap-1.5 flex-wrap">' +
+                                            '<span class="text-base font-black text-black">' + escapeHtml(pond.name) + '</span>' +
+                                            '<button type="button" onclick="openPondModal(\'' + pond.id + '\')" class="px-2.5 py-0.5 rounded-lg border border-slate-500 bg-slate-100 hover:bg-slate-200 text-xs font-extrabold text-black cursor-pointer">' +
+                                                'Edit' +
+                                            '</button>' +
+                                            '<button type="button" onclick="requestDeletePond(\'' + pond.id + '\')" class="px-2.5 py-0.5 rounded-lg border border-red-500 bg-red-100 hover:bg-red-200 text-xs font-extrabold text-black cursor-pointer">' +
+                                                'Hapus Kolam' +
+                                            '</button>' +
+                                        '</div>' +
+                                        '<div class="text-xs text-black font-bold mt-1">' + formatNum(pond.fishCount, 0) + ' ekor &bull; Modal bibit: ' + formatRp(pond.seedCost) + '</div>' +
+                                        activeFeedLabel +
+                                    '</div>' +
+                                    '<span class="px-2.5 py-1 rounded-full text-xs font-black border-2 whitespace-nowrap ' + badgeClass + '">' + statusLabel + '</span>' +
+                                '</div>' +
+                                '<div class="mt-3">' +
+                                    '<div class="flex justify-between text-xs mb-1.5 gap-2 text-black">' +
+                                        '<span class="font-bold">Pakan Pembesaran: <strong>' + formatNum(pond.usedSaks) + ' sak</strong></span>' +
+                                        '<span class="font-bold">Target: <strong>' + formatNum(targetSaks) + ' sak</strong></span>' +
+                                    '</div>' +
+                                    '<div class="w-full h-3.5 bg-slate-200 rounded-full p-0.5 border border-slate-500 overflow-hidden">' +
+                                        '<div class="h-full rounded-full transition-all duration-300 ' + fillClass + '" style="width:' + cappedPct + '%;"></div>' +
+                                    '</div>' +
+                                    '<div class="text-xs text-black font-extrabold mt-1.5">' +
+                                        'Sisa jatah pembesaran: ' + formatNum(remSaks) + ' sak (' + formatNum(remKg) + ' kg)' +
+                                    '</div>' +
+                                '</div>' +
+                                pfSectionHtml +
+                            '</div>' +
+                            '<div class="flex gap-2">' +
+                                '<button type="button" onclick="openFeedModal(\'' + pond.id + '\')" class="flex-[2] py-3 px-3.5 rounded-xl text-sm font-extrabold bg-slate-900 hover:bg-black text-white inline-flex items-center justify-center gap-1.5 active:scale-95 transition cursor-pointer">' +
+                                    '<span>&darr; Beri Pakan</span>' +
+                                '</button>' +
+                                '<button type="button" onclick="openHarvestModal(\'' + pond.id + '\')" class="flex-1 py-3 px-3 rounded-xl text-sm font-extrabold bg-amber-300 hover:bg-amber-400 text-black border-2 border-amber-600 inline-flex items-center justify-center gap-1.5 active:scale-95 transition cursor-pointer">' +
+                                    'Panen' +
+                                '</button>' +
+                            '</div>' +
+                        '</div>'
+                    );
+                }).join("");
+            }
+
+            // =================================================================
+            // TAB 2: STOK PAKAN DIKELOMPOKKAN PER MEREK & TIPE DENGAN RINCIAN FIFO
+            // =================================================================
+            function renderBatches() {
+                var container = document.getElementById("batches-container");
+                if (!container) return;
+
+                var grouped = getGroupedFeedTypes(true, null);
+
+                if (grouped.length === 0) {
+                    container.innerHTML =
+                        '<div class="card-surface p-6 text-center">' +
+                            '<div class="text-base font-black text-black">Stok Pakan Masih Kosong</div>' +
+                            '<button type="button" onclick="openStockModal(null, null, null)" class="mt-3 px-4 py-2.5 rounded-xl text-sm font-extrabold bg-slate-900 text-white cursor-pointer">+ Beli Stok Pakan</button>' +
+                        '</div>';
+                    return;
+                }
+
+                container.innerHTML = grouped.map(function (grp) {
+                    var isPf = grp.category === "pf";
+                    var isLow = grp.totalSaks < LOW_STOCK_THRESHOLD_SAK;
+                    var isEmpty = grp.totalSaks <= 0.0001;
+
+                    var sizeBadgeClass = isPf
+                        ? "px-2.5 py-0.5 rounded-lg text-xs font-extrabold bg-sky-800 text-white"
+                        : "px-2.5 py-0.5 rounded-lg text-xs font-extrabold bg-slate-900 text-white";
+
+                    var statusBadge = "";
+                    if (isEmpty) {
+                        statusBadge = '<span class="px-2.5 py-1 rounded-full text-xs font-black bg-red-200 text-black border border-red-600">Habis</span>';
+                    } else if (isLow) {
+                        statusBadge = '<span class="px-2.5 py-1 rounded-full text-xs font-black bg-amber-300 text-black border border-amber-600">Stok Menipis!</span>';
+                    } else {
+                        statusBadge = '<span class="px-2.5 py-1 rounded-full text-xs font-extrabold bg-emerald-100 text-black border border-emerald-600">Tersedia</span>';
+                    }
+
+                    var firstActiveFound = false;
+                    var batchRowsHtml = grp.batches.map(function (b, i) {
+                        var dep = b.remainingSaks <= 0.0001;
+                        var isFifoFirst = false;
+                        if (!dep && !firstActiveFound) {
+                            isFifoFirst = true;
+                            firstActiveFound = true;
+                        }
+                        var remKg = b.remainingSaks * b.kgPerSak;
+                        var pricePerKg = b.kgPerSak > 0 ? b.pricePerSak / b.kgPerSak : 0;
+
+                        var fifoTag = dep
+                            ? '<span class="px-2 py-0.5 rounded text-xs font-extrabold bg-slate-200 text-black border border-slate-400">Habis</span>'
+                            : (isFifoFirst
+                                ? '<span class="px-2 py-0.5 rounded text-xs font-extrabold bg-emerald-700 text-white">Dipakai Dulu (FIFO)</span>'
+                                : '<span class="px-2 py-0.5 rounded text-xs font-extrabold bg-slate-200 text-black border border-slate-400">Antrean Berikutnya</span>');
+
+                        return (
+                            '<div class="bg-slate-100 border border-slate-400 rounded-xl p-3 flex flex-col gap-2 ' + (dep ? 'opacity-70' : '') + '">' +
+                                '<div class="flex justify-between items-start gap-2 flex-wrap">' +
+                                    '<div class="flex items-center gap-1.5 flex-wrap">' +
+                                        '<span class="text-xs font-black text-black">Pembelian #' + (i + 1) + '</span>' +
+                                        fifoTag +
+                                        '<span class="text-xs font-bold text-black">&bull; ' + formatDate(b.date) + '</span>' +
+                                    '</div>' +
+                                    '<div class="flex items-center gap-1.5">' +
+                                        '<button type="button" onclick="openStockModal(\'' + b.id + '\', null, null)" class="px-2.5 py-1 rounded-lg border border-slate-500 bg-white hover:bg-slate-200 text-xs font-extrabold text-black cursor-pointer">Edit</button>' +
+                                        '<button type="button" onclick="requestDeleteBatch(\'' + b.id + '\')" class="px-2.5 py-1 rounded-lg border border-red-500 bg-red-100 hover:bg-red-200 text-xs font-extrabold text-black cursor-pointer">Hapus</button>' +
+                                    '</div>' +
+                                '</div>' +
+                                '<div class="grid grid-cols-3 gap-2 text-xs text-black pt-1 border-t border-slate-300">' +
+                                    '<div><span class="font-bold">Sisa:</span> <strong>' + formatNum(b.remainingSaks) + ' sak</strong> (' + formatNum(remKg) + ' kg)</div>' +
+                                    '<div><span class="font-bold">Harga/Sak:</span> <strong>' + formatRp(b.pricePerSak) + '</strong> (' + b.kgPerSak + ' kg)</div>' +
+                                    '<div><span class="font-bold">Harga/Kg:</span> <strong>' + formatRp(pricePerKg) + '</strong></div>' +
+                                '</div>' +
+                            '</div>'
+                        );
+                    }).join("");
+
+                    return (
+                        '<div class="card-surface p-4 flex flex-col gap-3">' +
+                            '<div class="flex justify-between items-start gap-2 flex-wrap">' +
+                                '<div>' +
+                                    '<div class="flex items-center gap-2 flex-wrap">' +
+                                        '<span class="text-base font-black text-black">' + escapeHtml(grp.brand) + '</span>' +
+                                        '<span class="' + sizeBadgeClass + '">' + escapeHtml(grp.size) + '</span>' +
+                                    '</div>' +
+                                    '<div class="text-sm font-black text-black mt-1">Total Sisa: ' + formatNum(grp.totalSaks) + ' sak (' + formatNum(grp.totalKg) + ' kg)</div>' +
+                                '</div>' +
+                                '<div class="flex items-center gap-2 flex-wrap">' +
+                                    statusBadge +
+                                    '<button type="button" onclick="openStockModal(null, \'' + escapeHtml(grp.brand) + '\', \'' + escapeHtml(grp.size) + '\')" class="px-3 py-1.5 rounded-xl text-xs font-extrabold bg-slate-900 hover:bg-black text-white cursor-pointer">+ Tambah Stok</button>' +
+                                '</div>' +
+                            '</div>' +
+                            '<div class="flex flex-col gap-2 pt-2 border-t border-slate-300">' +
+                                batchRowsHtml +
+                            '</div>' +
+                        '</div>'
+                    );
+                }).join("");
+            }
+
+            // =================================================================
+            // TAB 3: CATATAN & UNTUNG
+            // =================================================================
+            function renderHistory() {
+                var overallSummaryEl = document.getElementById("overall-profit-summary");
+                var activeFinanceContainer = document.getElementById("active-ponds-finance-container");
+                var harvestContainer = document.getElementById("harvest-archive-container");
+                var perPondLogContainer = document.getElementById("feed-log-per-pond-container");
+                if (!overallSummaryEl || !activeFinanceContainer || !harvestContainer || !perPondLogContainer) return;
+
+                // Ringkasan Untung Panen Keseluruhan
+                var totalHarvestRevenue = 0;
+                var totalHarvestCapital = 0;
+                var totalNetProfit = 0;
+                state.harvestArchive.forEach(function (hv) {
+                    totalHarvestRevenue += Number(hv.revenue) || 0;
+                    totalHarvestCapital += Number(hv.totalCapital) || 0;
+                    totalNetProfit += Number(hv.profit) || 0;
+                });
+
+                overallSummaryEl.innerHTML =
+                    '<div class="card-surface p-3.5">' +
+                        '<div class="text-xs font-extrabold text-black">Total Penjualan Panen</div>' +
+                        '<div class="text-lg font-black text-black mt-1">' + formatRp(totalHarvestRevenue) + '</div>' +
+                        '<div class="text-xs font-bold text-black mt-0.5">' + state.harvestArchive.length + ' kali panen tercatat</div>' +
+                    '</div>' +
+                    '<div class="card-surface p-3.5">' +
+                        '<div class="text-xs font-extrabold text-black">Total Modal Panen</div>' +
+                        '<div class="text-lg font-black text-black mt-1">' + formatRp(totalHarvestCapital) + '</div>' +
+                        '<div class="text-xs font-bold text-black mt-0.5">Bibit + pakan siklus selesai</div>' +
+                    '</div>' +
+                    '<div class="card-surface p-3.5 ' + (totalNetProfit >= 0 ? 'bg-emerald-50 border-emerald-600' : 'bg-red-50 border-red-600') + '">' +
+                        '<div class="text-xs font-extrabold text-black">Total Untung Bersih</div>' +
+                        '<div class="text-lg font-black text-black mt-1">' + (totalNetProfit > 0 ? "+" : "") + formatRp(totalNetProfit) + '</div>' +
+                        '<div class="text-xs font-bold text-black mt-0.5">Akumulasi hasil panen</div>' +
+                    '</div>';
+
+                // 1. Modal Kolam Berjalan
+                if (state.ponds.length === 0) {
+                    activeFinanceContainer.innerHTML = '<div class="card-surface p-4 text-xs font-bold text-black">Belum ada kolam aktif.</div>';
+                } else {
+                    var cardsHtml = state.ponds.map(function (pond) {
+                        var seedCost = Number(pond.seedCost) || 0;
+                        var feedCost = Number(pond.totalFeedCost) || 0;
+                        var totalModal = seedCost + feedCost;
+                        var totalAllKg = (Number(pond.usedKg) || 0) + (Number(pond.usedPfKg) || 0);
+
+                        var pfSubRow = pond.pfEnabled
+                            ? '<div class="flex justify-between text-black font-bold"><span>Pakan Bibit PF Terpakai:</span><strong>' + formatNum(pond.usedPfSaks || 0) + ' sak (' + formatNum(pond.usedPfKg || 0) + ' kg)</strong></div>'
+                            : '';
+
+                        return (
+                            '<div class="card-surface p-4 text-black">' +
+                                '<div class="flex justify-between items-start gap-2">' +
+                                    '<div>' +
+                                        '<strong class="text-base font-black text-black">' + escapeHtml(pond.name) + '</strong>' +
+                                        '<div class="text-xs font-bold text-black mt-0.5">' + formatNum(pond.fishCount, 0) + ' ekor &bull; Total pakan ' + formatNum(totalAllKg) + ' kg</div>' +
+                                    '</div>' +
+                                    '<button type="button" onclick="openPdfModal(\'pond:' + pond.id + '\')" class="px-3 py-1.5 rounded-xl text-xs font-extrabold bg-slate-200 hover:bg-slate-300 text-black border border-slate-500 cursor-pointer">Laporan PDF</button>' +
+                                '</div>' +
+                                '<div class="mt-3 bg-slate-100 border border-slate-400 rounded-xl p-3 flex flex-col gap-1.5 text-xs font-bold text-black">' +
+                                    '<div class="flex justify-between"><span>Modal Bibit Ikan:</span><strong>' + formatRp(seedCost) + '</strong></div>' +
+                                    pfSubRow +
+                                    '<div class="flex justify-between"><span>Total Biaya Pakan:</span><strong>' + formatRp(feedCost) + '</strong></div>' +
+                                    '<div class="flex justify-between border-t-2 border-slate-500 pt-1.5 mt-0.5 text-sm font-black text-black"><span>Total Modal Bibit + Pakan:</span><span>' + formatRp(totalModal) + '</span></div>' +
+                                '</div>' +
+                            '</div>'
+                        );
+                    }).join("");
+
+                    activeFinanceContainer.innerHTML = '<div class="grid grid-cols-1 md:grid-cols-2 gap-3.5">' + cardsHtml + '</div>';
+                }
+
+                // 2. Riwayat Panen
+                if (state.harvestArchive.length === 0) {
+                    harvestContainer.innerHTML = '<div class="card-surface p-4 text-xs font-bold text-black">Belum ada riwayat panen.</div>';
+                } else {
+                    harvestContainer.innerHTML = state.harvestArchive.map(function (hv) {
+                        var totalAllUsedKg = (Number(hv.usedKg) || 0) + (Number(hv.usedPfKg) || 0);
+                        var rasioDaging = hv.harvestKg > 0 ? formatNum(totalAllUsedKg / hv.harvestKg, 2) + " kg pakan = 1 kg ikan" : "-";
+                        var isProfit = hv.profit >= 0;
+
+                        return (
+                            '<div class="card-surface p-4 border-l-4 border-l-slate-900 text-black">' +
+                                '<div class="flex justify-between items-start gap-2 flex-wrap">' +
+                                    '<div>' +
+                                        '<strong class="text-base font-black text-black">' + escapeHtml(hv.pondName) + '</strong>' +
+                                        '<div class="text-xs font-bold text-black mt-0.5">' + formatDate(hv.date) + ' &bull; Panen ' + formatNum(hv.harvestKg, 1) + ' kg @ ' + formatRp(hv.hargaJualPerKg) + '/kg</div>' +
+                                    '</div>' +
+                                    '<button type="button" onclick="openPdfModal(\'harvest:' + hv.id + '\')" class="px-3.5 py-2 rounded-xl text-xs font-extrabold bg-slate-900 hover:bg-black text-white cursor-pointer">' +
+                                        'Laporan PDF Panen' +
+                                    '</button>' +
+                                '</div>' +
+                                '<div class="mt-3 p-3 rounded-xl border-2 text-xs font-bold text-black flex flex-col gap-1 ' + (isProfit ? 'bg-emerald-100 border-emerald-600' : 'bg-red-100 border-red-600') + '">' +
+                                    '<div class="flex justify-between"><span>Hasil Penjualan Panen:</span><strong>' + formatRp(hv.revenue) + '</strong></div>' +
+                                    '<div class="flex justify-between"><span>Total Biaya Bibit + Pakan:</span><strong>' + formatRp(hv.totalCapital) + '</strong></div>' +
+                                    '<div class="flex justify-between"><span>FCR (Pakan : Daging):</span><strong>' + rasioDaging + '</strong></div>' +
+                                    '<div class="flex justify-between font-black border-t-2 border-black/25 pt-1.5 mt-1 text-sm"><span>' + (isProfit ? 'Untung Bersih:' : 'Rugi:') + '</span><span>' + (hv.profit > 0 ? "+" : "") + formatRp(hv.profit) + '</span></div>' +
+                                '</div>' +
+                            '</div>'
+                        );
+                    }).join("");
+                }
+
+                // 3. Riwayat Pemberian Pakan (Kolam Aktif vs Kolam Sudah Dihapus)
+                renderPerPondFeedHistory(perPondLogContainer);
+            }
+
+            function renderPerPondFeedHistory(container) {
+                var activeGroups = [];
+                var deletedGroupMap = {};
+                var deletedOrder = [];
+
+                state.ponds.forEach(function (p) {
+                    var key = "pid:" + p.id;
+                    var logs = state.feedHistory.filter(function (tx) { return tx.pondId === p.id; });
+                    var totalKg = 0, totalCost = 0;
+                    logs.forEach(function (t) {
+                        totalKg += Number(t.kg) || 0;
+                        totalCost += Number(t.totalCost) || 0;
+                    });
+                    activeGroups.push({
+                        key: key,
+                        pondId: p.id,
+                        pondName: p.name,
+                        isActivePond: true,
+                        logs: logs,
+                        totalKg: totalKg,
+                        totalCost: totalCost
+                    });
+                });
+
+                state.feedHistory.forEach(function (tx) {
+                    var activeMatch = state.ponds.find(function (p) { return p.id === tx.pondId; });
+                    if (activeMatch) return;
+                    var key = "del:" + (tx.pondId || "") + ":" + (tx.pondName || "Kolam Lama");
+                    if (!deletedGroupMap[key]) {
+                        deletedGroupMap[key] = {
+                            key: key,
+                            pondId: tx.pondId || "",
+                            pondName: tx.pondName || "Kolam Lama",
+                            isActivePond: false,
+                            logs: [],
+                            totalKg: 0,
+                            totalCost: 0
+                        };
+                        deletedOrder.push(key);
+                    }
+                    deletedGroupMap[key].logs.push(tx);
+                    deletedGroupMap[key].totalKg += Number(tx.kg) || 0;
+                    deletedGroupMap[key].totalCost += Number(tx.totalCost) || 0;
+                });
+
+                var deletedGroups = deletedOrder.map(function (k) { return deletedGroupMap[k]; });
+
+                if (activeGroups.length === 0 && deletedGroups.length === 0) {
+                    container.innerHTML = '<div class="card-surface p-4 text-xs font-bold text-black">Belum ada catatan pemberian pakan.</div>';
+                    return;
+                }
+
+                function buildGroupCard(grp) {
+                    var isOpen = !!expandedPondHistoryIds[grp.key];
+                    var logCount = grp.logs.length;
+
+                    var statusBadge = grp.isActivePond
+                        ? '<span class="px-2.5 py-0.5 rounded-full text-xs font-extrabold bg-emerald-100 text-black border border-emerald-600">Kolam Aktif</span>'
+                        : '<span class="px-2.5 py-0.5 rounded-full text-xs font-extrabold bg-slate-200 text-black border border-slate-500">Kolam Sudah Dihapus</span>';
+
+                    var permanentDeleteBtn = !grp.isActivePond
+                        ? '<button type="button" onclick="requestPermanentDeletePondHistory(\'' + escapeHtml(grp.key) + '\')" class="px-2.5 py-1 rounded-lg text-xs font-extrabold bg-red-600 hover:bg-red-700 text-white inline-flex items-center gap-1 cursor-pointer shrink-0">' +
+                              '<svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>' +
+                              '<span>Hapus Permanen</span>' +
+                          '</button>'
+                        : '';
+
+                    var subInfo = logCount > 0
+                        ? (logCount + "x beri pakan &bull; Total " + formatNum(grp.totalKg, 2) + " kg &bull; Biaya " + formatRp(grp.totalCost))
+                        : "Belum ada catatan pemberian pakan";
+
+                    var timelineHtml = "";
+                    if (isOpen) {
+                        if (logCount === 0) {
+                            timelineHtml =
+                                '<div class="mt-3 pt-3 border-t border-slate-300 text-xs font-bold text-black text-center py-3">' +
+                                    'Belum ada catatan pemberian pakan.' +
+                                '</div>';
+                        } else {
+                            var itemsHtml = grp.logs.map(function (tx, idx) {
+                                var isPfTx = tx.targetCategory === "pf" || getFeedCategoryFromSize(tx.feedSize) === "pf";
+                                var badgeBg = isPfTx ? "bg-sky-800 text-white" : "bg-slate-900 text-white";
+                                var feedBadgeHtml = (tx.feedBrand || tx.feedSize)
+                                    ? '<span class="px-2 py-0.5 rounded-md text-xs font-extrabold ' + badgeBg + '">' + escapeHtml(tx.feedBrand || "") + ' (' + escapeHtml(tx.feedSize || "") + ')</span>'
+                                    : '';
+
+                                return (
+                                    '<div class="bg-slate-100 border border-slate-400 rounded-xl p-3 flex flex-col gap-2 text-black">' +
+                                        '<div class="flex justify-between items-start gap-2">' +
+                                            '<div>' +
+                                                '<div class="flex items-center gap-1.5 flex-wrap">' +
+                                                    '<span class="text-xs font-black text-black">#' + (logCount - idx) + '</span>' +
+                                                    feedBadgeHtml +
+                                                '</div>' +
+                                                '<div class="text-xs text-black font-bold mt-1">' + formatDate(tx.date) + '</div>' +
+                                            '</div>' +
+                                            '<div class="text-right shrink-0">' +
+                                                '<div class="text-sm font-black text-black">' + formatWeightLabel(tx.kg) + '</div>' +
+                                                '<div class="text-xs font-extrabold text-black">' + formatRp(tx.totalCost) + '</div>' +
+                                            '</div>' +
+                                        '</div>' +
+                                        '<div class="flex justify-end pt-1 border-t border-slate-300">' +
+                                            '<button type="button" onclick="requestDeleteFeedLog(\'' + tx.id + '\')" class="px-2.5 py-1 rounded-lg text-xs font-extrabold bg-red-100 hover:bg-red-200 text-black border border-red-500 cursor-pointer">' +
+                                                'Hapus &amp; Kembalikan Stok' +
+                                            '</button>' +
+                                        '</div>' +
+                                    '</div>'
+                                );
+                            }).join("");
+
+                            timelineHtml =
+                                '<div class="mt-3 pt-3 border-t border-slate-300 max-h-80 overflow-y-auto flex flex-col gap-2">' +
+                                    itemsHtml +
+                                '</div>';
+                        }
+                    }
+
+                    return (
+                        '<div class="card-surface p-4 text-black">' +
+                            '<div class="flex items-start justify-between gap-2 flex-wrap">' +
+                                '<div class="min-w-0 flex-1">' +
+                                    '<div class="flex items-center gap-2 flex-wrap">' +
+                                        '<span class="text-base font-black text-black">' + escapeHtml(grp.pondName) + '</span>' +
+                                        statusBadge +
+                                    '</div>' +
+                                    '<div class="text-xs font-bold text-black mt-1">' + subInfo + '</div>' +
+                                '</div>' +
+                                permanentDeleteBtn +
+                            '</div>' +
+                            '<div class="mt-3">' +
+                                '<button type="button" onclick="togglePondHistory(\'' + escapeHtml(grp.key) + '\')" class="w-full px-3.5 py-2.5 rounded-xl text-xs font-extrabold inline-flex items-center justify-center gap-1.5 transition cursor-pointer ' + (isOpen ? 'bg-slate-900 text-white' : 'bg-slate-200 hover:bg-slate-300 text-black border border-slate-500') + '">' +
+                                    '<svg class="w-4 h-4 transition-transform ' + (isOpen ? 'rotate-180' : '') + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>' +
+                                    '<span>' + (isOpen ? 'Tutup Rincian Pakan' : 'Lihat Rincian Pakan (' + logCount + ')') + '</span>' +
+                                '</button>' +
+                            '</div>' +
+                            timelineHtml +
+                        '</div>'
+                    );
+                }
+
+                var htmlParts = [];
+                if (activeGroups.length > 0) {
+                    htmlParts.push(
+                        '<div class="flex flex-col gap-2.5">' +
+                            '<div class="text-xs font-black uppercase tracking-wider text-black">Kolam Aktif</div>' +
+                            activeGroups.map(buildGroupCard).join("") +
+                        '</div>'
+                    );
+                }
+                if (deletedGroups.length > 0) {
+                    htmlParts.push(
+                        '<div class="flex flex-col gap-2.5">' +
+                            '<div class="text-xs font-black uppercase tracking-wider text-black">Kolam Sudah Dihapus</div>' +
+                            deletedGroups.map(buildGroupCard).join("") +
+                        '</div>'
+                    );
+                }
+                container.innerHTML = htmlParts.join("");
+            }
+
+            window.requestPermanentDeletePondHistory = function (groupKey) {
+                var matchingLogs = state.feedHistory.filter(function (tx) {
+                    var activeMatch = state.ponds.find(function (p) { return p.id === tx.pondId; });
+                    if (activeMatch) return false;
+                    var key = "del:" + (tx.pondId || "") + ":" + (tx.pondName || "Kolam Lama");
+                    return key === groupKey;
+                });
+
+                if (matchingLogs.length === 0) return;
+                var pondLabel = matchingLogs[0].pondName || "Kolam Sudah Dihapus";
+
+                openConfirmDialog(
+                    "Hapus Permanen Riwayat?",
+                    "Yakin ingin menghapus permanen seluruh " + matchingLogs.length + " catatan pakan milik \"" + pondLabel + "\"?",
+                    function () {
+                        if (!consumeFeatureClick()) return;
+
+                        state.feedHistory = state.feedHistory.filter(function (tx) {
+                            var activeMatch = state.ponds.find(function (p) { return p.id === tx.pondId; });
+                            if (activeMatch) return true;
+                            var key = "del:" + (tx.pondId || "") + ":" + (tx.pondName || "Kolam Lama");
+                            return key !== groupKey;
+                        });
+
+                        delete expandedPondHistoryIds[groupKey];
+                        saveState();
+                        window.renderAll();
+                        window.showToast("Riwayat " + pondLabel + " dihapus permanen!");
+                    }
+                );
+            };
+
+            // =================================================================
+            // FITUR 1: BERI PAKAN 2 LANGKAH DENGAN SMART DEFAULT
+            // =================================================================
+            window.openFeedModal = function (pondId) {
+                if (!ensureQuotaAvailable()) return;
+
+                var pond = state.ponds.find(function (p) { return p.id === pondId; }) || state.ponds[0];
+                if (!pond) return;
+
+                var allAvailable = getGroupedFeedTypes(false, null);
+                if (allAvailable.length === 0) {
+                    window.showToast("Stok pakan habis! Beli stok pakan dulu di menu Stok Pakan.");
+                    return;
+                }
+
+                document.getElementById("feedPondId").value = pond.id;
+                document.getElementById("title-modal-feed").textContent = "Beri Pakan: " + pond.name;
+                document.getElementById("feedAmount").value = "";
+                document.getElementById("feedDate").value = toDatetimeLocalValue();
+
+                // Smart default:
+                // - Jika PF sudah penuh -> otomatis pilih "pembesaran"
+                // - Jika PF aktif & belum penuh -> default "pf" (kecuali terakhir dipakai pembesaran)
+                var pfDone = isPfTargetCompleted(pond);
+                var defaultCat = "pembesaran";
+                if (pfDone) {
+                    defaultCat = "pembesaran";
+                } else if (pond.pfEnabled) {
+                    defaultCat = pond.lastFeedCategory === "pembesaran" ? "pembesaran" : "pf";
+                } else if (pond.lastFeedCategory === "pf" || pond.lastFeedCategory === "pembesaran") {
+                    defaultCat = pond.lastFeedCategory;
+                }
+
+                updateTrialCounters();
+                window.selectFeedCategoryStep(defaultCat);
+                window.setFeedUnit("kg");
+                window.openModal("modal-feed");
+            };
+
+            window.selectFeedCategoryStep = function (cat) {
+                selectedFeedCategoryStep = cat === "pf" ? "pf" : "pembesaran";
+
+                var btnPf = document.getElementById("feed-cat-btn-pf");
+                var btnPembesaran = document.getElementById("feed-cat-btn-pembesaran");
+                var labelStep2 = document.getElementById("label-step-2-feed");
+
+                if (btnPf) {
+                    btnPf.className = selectedFeedCategoryStep === "pf"
+                        ? "py-3 px-3 rounded-2xl border-2 border-sky-800 bg-sky-800 text-white text-xs sm:text-sm font-extrabold text-center shadow-sm transition cursor-pointer"
+                        : "py-3 px-3 rounded-2xl border-2 border-slate-400 bg-white hover:bg-slate-100 text-black text-xs sm:text-sm font-extrabold text-center transition cursor-pointer";
+                }
+                if (btnPembesaran) {
+                    btnPembesaran.className = selectedFeedCategoryStep === "pembesaran"
+                        ? "py-3 px-3 rounded-2xl border-2 border-slate-900 bg-slate-900 text-white text-xs sm:text-sm font-extrabold text-center shadow-sm transition cursor-pointer"
+                        : "py-3 px-3 rounded-2xl border-2 border-slate-400 bg-white hover:bg-slate-100 text-black text-xs sm:text-sm font-extrabold text-center transition cursor-pointer";
+                }
+                if (labelStep2) {
+                    labelStep2.textContent = selectedFeedCategoryStep === "pf"
+                        ? "2. Pilih Merek / Stok Pakan Bibit PF"
+                        : "2. Pilih Merek / Stok Pakan Pembesaran";
+                }
+
+                var pondId = document.getElementById("feedPondId").value;
+                var pond = state.ponds.find(function (p) { return p.id === pondId; });
+                var filteredGroups = getGroupedFeedTypes(false, selectedFeedCategoryStep);
+
+                if (filteredGroups.length === 0) {
+                    selectedFeedTypeKey = "";
+                } else {
+                    var preferredKey = "";
+                    if (pond) {
+                        preferredKey = selectedFeedCategoryStep === "pf"
+                            ? (pond.lastFeedKeyPf || "")
+                            : (pond.lastFeedKeyPembesaran || "");
+                    }
+                    var existsPreferred = filteredGroups.some(function (g) { return g.key === preferredKey; });
+                    selectedFeedTypeKey = existsPreferred ? preferredKey : filteredGroups[0].key;
+                }
+
+                renderFeedTypeSelectorCards();
+                window.updateFeedPreview();
+            };
+
+            function renderFeedTypeSelectorCards() {
+                var container = document.getElementById("feed-type-cards-container");
+                if (!container) return;
+
+                var filteredGroups = getGroupedFeedTypes(false, selectedFeedCategoryStep);
+
+                if (filteredGroups.length === 0) {
+                    var emptyTitle = selectedFeedCategoryStep === "pf"
+                        ? "Stok Pakan Bibit PF Masih Kosong"
+                        : "Stok Pakan Pembesaran Masih Kosong";
+                    var defaultSizeToAdd = selectedFeedCategoryStep === "pf" ? "Tipe PF (Bibit)" : "-2 (Sedang)";
+
+                    container.innerHTML =
+                        '<div class="bg-slate-100 border-2 border-dashed border-slate-500 rounded-2xl p-4 text-center">' +
+                            '<div class="text-xs font-black text-black">' + emptyTitle + '</div>' +
+                            '<button type="button" onclick="closeModal(\'modal-feed\'); openStockModal(null, null, \'' + defaultSizeToAdd + '\');" class="mt-2.5 px-3.5 py-2 rounded-xl text-xs font-extrabold bg-slate-900 hover:bg-black text-white cursor-pointer">' +
+                                '+ Beli Stok Pakan' +
+                            '</button>' +
+                        '</div>';
+                    return;
+                }
+
+                container.innerHTML = filteredGroups.map(function (g) {
+                    var isSelected = g.key === selectedFeedTypeKey;
+                    var isLow = g.totalSaks < LOW_STOCK_THRESHOLD_SAK;
+
+                    var cardStyle = isSelected
+                        ? "border-2 border-emerald-700 bg-emerald-100 shadow-sm"
+                        : "border-2 border-slate-400 bg-white hover:bg-slate-100";
+
+                    var statusTag = isSelected
+                        ? '<span class="px-2.5 py-0.5 rounded-full text-xs font-extrabold bg-emerald-700 text-white">&#10003; Dipakai Saat Ini</span>'
+                        : '<span class="px-2.5 py-0.5 rounded-full text-xs font-extrabold bg-slate-200 text-black border border-slate-400">Pilih</span>';
+
+                    var sizePillBg = isSelected
+                        ? "bg-emerald-900 text-white"
+                        : (g.category === "pf" ? "bg-sky-800 text-white" : "bg-slate-900 text-white");
+
+                    var lowWarningHtml = isLow
+                        ? '<span class="text-xs font-black text-red-800 ml-1">(Stok Menipis!)</span>'
+                        : '';
+
+                    return (
+                        '<button type="button" onclick="selectFeedType(\'' + escapeHtml(g.key) + '\')" class="w-full text-left p-3.5 rounded-2xl transition cursor-pointer ' + cardStyle + '">' +
+                            '<div class="flex items-center justify-between gap-2 flex-wrap">' +
+                                '<div class="flex items-center gap-2 flex-wrap">' +
+                                    '<span class="text-sm font-black text-black">' + escapeHtml(g.brand) + '</span>' +
+                                    '<span class="px-2 py-0.5 rounded-lg text-xs font-extrabold ' + sizePillBg + '">' + escapeHtml(g.size) + '</span>' +
+                                '</div>' +
+                                statusTag +
+                            '</div>' +
+                            '<div class="text-xs font-bold text-black mt-1.5 flex flex-wrap justify-between gap-2">' +
+                                '<span>Sisa: <strong>' + formatNum(g.totalSaks) + ' sak (' + formatNum(g.totalKg) + ' kg)</strong>' + lowWarningHtml + '</span>' +
+                                '<span>Harga: <strong>' + formatRp(g.nextPricePerSak) + '/sak</strong></span>' +
+                            '</div>' +
+                        '</button>'
+                    );
+                }).join("");
+            }
+
+            window.selectFeedType = function (key) {
+                selectedFeedTypeKey = key;
+                renderFeedTypeSelectorCards();
+                window.updateFeedPreview();
+            };
+
+            window.setFeedUnit = function (unit) {
+                feedUnit = unit === "gram" ? "gram" : "kg";
+                var btnKg = document.getElementById("unit-btn-kg");
+                var btnGram = document.getElementById("unit-btn-gram");
+                var suffix = document.getElementById("feed-unit-suffix");
+                var presetsRow = document.getElementById("feed-presets-row");
+
+                if (btnKg) {
+                    btnKg.className = feedUnit === "kg"
+                        ? "px-3.5 py-1 rounded-lg text-xs font-extrabold bg-slate-900 text-white cursor-pointer"
+                        : "px-3.5 py-1 rounded-lg text-xs font-extrabold text-black cursor-pointer";
+                }
+                if (btnGram) {
+                    btnGram.className = feedUnit === "gram"
+                        ? "px-3.5 py-1 rounded-lg text-xs font-extrabold bg-slate-900 text-white cursor-pointer"
+                        : "px-3.5 py-1 rounded-lg text-xs font-extrabold text-black cursor-pointer";
+                }
+                if (suffix) suffix.textContent = feedUnit === "gram" ? "Gram" : "Kg";
+
+                if (presetsRow) {
+                    if (feedUnit === "gram") {
+                        presetsRow.innerHTML =
+                            '<button type="button" class="px-3 py-1.5 rounded-lg border-2 border-slate-500 bg-white text-xs font-extrabold text-black cursor-pointer" onclick="setQuickFeed(200, \'gram\')">200 gr</button>' +
+                            '<button type="button" class="px-3 py-1.5 rounded-lg border-2 border-slate-500 bg-white text-xs font-extrabold text-black cursor-pointer" onclick="setQuickFeed(500, \'gram\')">500 gr</button>' +
+                            '<button type="button" class="px-3 py-1.5 rounded-lg border-2 border-slate-500 bg-white text-xs font-extrabold text-black cursor-pointer" onclick="setQuickFeed(1000, \'gram\')">1 kg</button>';
+                    } else {
+                        presetsRow.innerHTML =
+                            '<button type="button" class="px-3 py-1.5 rounded-lg border-2 border-slate-500 bg-white text-xs font-extrabold text-black cursor-pointer" onclick="setQuickFeed(2, \'kg\')">2 kg</button>' +
+                            '<button type="button" class="px-3 py-1.5 rounded-lg border-2 border-slate-500 bg-white text-xs font-extrabold text-black cursor-pointer" onclick="setQuickFeed(5, \'kg\')">5 kg</button>' +
+                            '<button type="button" class="px-3 py-1.5 rounded-lg border-2 border-slate-500 bg-white text-xs font-extrabold text-black cursor-pointer" onclick="setQuickFeed(10, \'kg\')">10 kg</button>';
+                    }
+                }
+                window.updateFeedPreview();
+            };
+
+            window.setQuickFeed = function (val, unit) {
+                if (unit && unit !== feedUnit) window.setFeedUnit(unit);
+                var inp = document.getElementById("feedAmount");
+                if (inp) inp.value = val;
+                window.updateFeedPreview();
+            };
+
+            function computeFifoBySelectedType(amountVal, unitVal, feedKey) {
+                var num = parseNum(amountVal);
+                if (num <= 0 || !feedKey) {
+                    return { valid: false, error: "", totalKg: 0, totalSaks: 0, totalCost: 0, allocations: [] };
+                }
+
+                var reqKg = unitVal === "gram" ? num / 1000 : num;
+                var matchingBatches = state.batches.filter(function (b) {
+                    return b.remainingSaks > 0.0001 && makeFeedKey(b.brand, b.size) === feedKey;
+                });
+
+                var totalAvailKg = 0;
+                matchingBatches.forEach(function (b) {
+                    totalAvailKg += b.remainingSaks * b.kgPerSak;
+                });
+
+                if (reqKg - totalAvailKg > 0.001) {
+                    return {
+                        valid: false,
+                        error: "Stok pakan tidak cukup! Diminta " + formatNum(reqKg, 2) + " kg, sisa " + formatNum(totalAvailKg, 2) + " kg.",
+                        totalKg: reqKg,
+                        totalSaks: 0,
+                        totalCost: 0,
+                        allocations: []
+                    };
+                }
+
+                var remKgToTake = reqKg;
+                var allocations = [];
+                var totalCost = 0;
+                var totalSaks = 0;
+
+                for (var i = 0; i < matchingBatches.length; i++) {
+                    if (remKgToTake <= 0.00001) break;
+                    var b = matchingBatches[i];
+                    var bAvailKg = b.remainingSaks * b.kgPerSak;
+                    var takeKg = Math.min(remKgToTake, bAvailKg);
+                    var takeSaks = takeKg / b.kgPerSak;
+                    var cost = takeSaks * b.pricePerSak;
+
+                    allocations.push({
+                        batchId: b.id,
+                        batchLabel: b.brand + " (" + b.size + ")",
+                        saks: Number(takeSaks.toFixed(6)),
+                        kg: Number(takeKg.toFixed(3)),
+                        pricePerSak: b.pricePerSak,
+                        pricePerKg: Math.round(b.pricePerSak / b.kgPerSak),
+                        cost: Math.round(cost)
+                    });
+
+                    totalCost += cost;
+                    totalSaks += takeSaks;
+                    remKgToTake -= takeKg;
+                }
+
+                return {
+                    valid: true,
+                    error: "",
+                    totalKg: Number(reqKg.toFixed(3)),
+                    totalSaks: Number(totalSaks.toFixed(6)),
+                    totalCost: Math.round(totalCost),
+                    allocations: allocations
+                };
+            }
+
+            window.updateFeedPreview = function () {
+                var pondId = document.getElementById("feedPondId").value;
+                var pond = state.ponds.find(function (p) { return p.id === pondId; });
+                var amountInput = document.getElementById("feedAmount");
+                var errBox = document.getElementById("feed-error-box");
+                var btnSubmit = document.getElementById("btn-submit-feed");
+                var sakConvEl = document.getElementById("preview-sak-conv");
+                var costEl = document.getElementById("preview-feed-cost");
+                var breakdownEl = document.getElementById("preview-feed-breakdown");
+                var remLabelEl = document.getElementById("preview-feed-rem-label");
+                var remQuotaEl = document.getElementById("preview-feed-rem-quota");
+
+                if (!amountInput) return;
+
+                var amount = parseNum(amountInput.value);
+                var res = computeFifoBySelectedType(amount, feedUnit, selectedFeedTypeKey);
+
+                if (res.error) {
+                    errBox.textContent = res.error;
+                    errBox.classList.remove("hidden");
+                } else {
+                    errBox.classList.add("hidden");
+                }
+
+                btnSubmit.disabled = !res.valid || !pond;
+
+                if (res.valid) {
+                    sakConvEl.textContent = formatNum(res.totalKg, 2) + " kg (" + formatNum(res.totalSaks, 3) + " sak)";
+                    costEl.textContent = formatRp(res.totalCost);
+                    breakdownEl.innerHTML = res.allocations.map(function (a) {
+                        return (
+                            '<div class="flex justify-between bg-slate-800 px-3 py-2 rounded-xl gap-2 text-white">' +
+                                '<span>' + escapeHtml(a.batchLabel) + ': <strong>' + formatNum(a.kg, 2) + ' kg</strong> (' + formatRp(a.pricePerKg) + '/kg)</span>' +
+                                '<strong class="text-white whitespace-nowrap">' + formatRp(a.cost) + '</strong>' +
+                            '</div>'
+                        );
+                    }).join("");
+                } else {
+                    sakConvEl.textContent = "0 kg (0 sak)";
+                    costEl.textContent = "Rp 0";
+                    breakdownEl.innerHTML = '<div class="text-white font-semibold">Isi berat pakan di atas.</div>';
+                }
+
+                if (pond) {
+                    if (selectedFeedCategoryStep === "pf") {
+                        if (remLabelEl) remLabelEl.textContent = "Sisa Jatah Pakan PF (Bibit):";
+                        if (pond.pfEnabled) {
+                            var pfRatio = Number(pond.pfRatioPer1000) || 2;
+                            var pfKgSak = Number(pond.pfKgPerSak) || 10;
+                            var pfTargetSaks = (pond.fishCount / 1000) * pfRatio;
+                            var pfAfterUsed = (Number(pond.usedPfSaks) || 0) + (res.valid ? res.totalSaks : 0);
+                            var pfRemAfter = pfTargetSaks - pfAfterUsed;
+                            if (pfRemAfter > 0.001) {
+                                remQuotaEl.textContent = formatNum(pfRemAfter) + " sak (" + formatNum(pfRemAfter * pfKgSak) + " kg)";
+                                remQuotaEl.style.color = "#7dd3fc";
+                            } else if (pfRemAfter >= -0.001) {
+                                remQuotaEl.textContent = "✓ Target PF Selesai";
+                                remQuotaEl.style.color = "#6ee7b7";
+                            } else {
+                                remQuotaEl.textContent = "Lewat target PF " + formatNum(Math.abs(pfRemAfter)) + " sak";
+                                remQuotaEl.style.color = "#fca5a5";
+                            }
+                        } else {
+                            remQuotaEl.textContent = "Target PF opsional tidak aktif";
+                            remQuotaEl.style.color = "#ffffff";
+                        }
+                    } else {
+                        var pondKgSak = Number(pond.kgPerSak) || getDefaultKgPerSak();
+                        var targetSaks = (pond.fishCount / 1000) * pond.targetRatioPer1000;
+                        var afterUsed = pond.usedSaks + (res.valid ? res.totalSaks : 0);
+                        var remAfter = targetSaks - afterUsed;
+                        if (remLabelEl) remLabelEl.textContent = "Sisa Jatah Pakan Pembesaran:";
+                        if (remAfter >= 0) {
+                            remQuotaEl.textContent = formatNum(remAfter) + " sak (" + formatNum(remAfter * pondKgSak) + " kg)";
+                            remQuotaEl.style.color = "#ffffff";
+                        } else {
+                            remQuotaEl.textContent = "Lewat " + formatNum(Math.abs(remAfter)) + " sak";
+                            remQuotaEl.style.color = "#fca5a5";
+                        }
+                    }
+                }
+            };
+
+            window.submitFeed = function () {
+                var pondId = document.getElementById("feedPondId").value;
+                var pond = state.ponds.find(function (p) { return p.id === pondId; });
+                var amount = parseNum(document.getElementById("feedAmount").value);
+                var feedDateRaw = document.getElementById("feedDate").value;
+                var isoDate = feedDateRaw ? new Date(feedDateRaw).toISOString() : new Date().toISOString();
+
+                var res = computeFifoBySelectedType(amount, feedUnit, selectedFeedTypeKey);
+                if (!pond || !res.valid) return;
+
+                if (!consumeFeatureClick()) return;
+
+                res.allocations.forEach(function (alloc) {
+                    var batch = state.batches.find(function (b) { return b.id === alloc.batchId; });
+                    if (batch) {
+                        batch.remainingSaks = Math.max(0, Number((batch.remainingSaks - alloc.saks).toFixed(6)));
+                    }
+                });
+
+                var parts = selectedFeedTypeKey.split("|");
+                var chosenBrand = parts[0] || "";
+                var chosenSize = parts[1] || "";
+                var categoryToSave = selectedFeedCategoryStep === "pf" ? "pf" : "pembesaran";
+
+                pond.lastFeedCategory = categoryToSave;
+                if (categoryToSave === "pf") {
+                    pond.lastFeedKeyPf = selectedFeedTypeKey;
+                    pond.usedPfSaks = Number(((Number(pond.usedPfSaks) || 0) + res.totalSaks).toFixed(6));
+                    pond.usedPfKg = Number(((Number(pond.usedPfKg) || 0) + res.totalKg).toFixed(3));
+                    if (isPfTargetCompleted(pond)) {
+                        pond.lastFeedCategory = "pembesaran";
+                    }
+                } else {
+                    pond.lastFeedKeyPembesaran = selectedFeedTypeKey;
+                    pond.usedSaks = Number((pond.usedSaks + res.totalSaks).toFixed(6));
+                    pond.usedKg = Number((pond.usedKg + res.totalKg).toFixed(3));
+                }
+                pond.totalFeedCost = Math.round((Number(pond.totalFeedCost) || 0) + res.totalCost);
+
+                state.feedHistory.unshift({
+                    id: "tx-" + Date.now(),
+                    date: isoDate,
+                    pondId: pond.id,
+                    pondName: pond.name,
+                    feedBrand: chosenBrand,
+                    feedSize: chosenSize,
+                    targetCategory: categoryToSave,
+                    saks: res.totalSaks,
+                    kg: res.totalKg,
+                    totalCost: Math.round(res.totalCost),
+                    allocations: res.allocations
+                });
+
+                saveState();
+                window.closeModal("modal-feed");
+                window.renderAll();
+
+                var remLeft = getRemainingClicks();
+                window.showToast("Tersimpan! Sisa coba gratis: " + remLeft + " dari " + MAX_DEMO_FEATURE_CLICKS + " klik.");
+            };
+
+            window.requestDeleteFeedLog = function (txId) {
+                var tx = state.feedHistory.find(function (t) { return t.id === txId; });
+                if (!tx) return;
+
+                openConfirmDialog(
+                    "Hapus Catatan Pakan?",
+                    "Catatan pakan " + tx.pondName + " (" + formatWeightLabel(tx.kg) + ") akan dihapus dan stok dikembalikan ke gudang.",
+                    function () {
+                        if (!consumeFeatureClick()) return;
+
+                        (tx.allocations || []).forEach(function (alloc) {
+                            var b = state.batches.find(function (x) { return x.id === alloc.batchId; });
+                            if (b) {
+                                b.remainingSaks = Number((b.remainingSaks + alloc.saks).toFixed(6));
+                            }
+                        });
+
+                        var pond = state.ponds.find(function (p) { return p.id === tx.pondId; });
+                        if (pond) {
+                            if (tx.targetCategory === "pf") {
+                                pond.usedPfSaks = Math.max(0, Number(((Number(pond.usedPfSaks) || 0) - tx.saks).toFixed(6)));
+                                pond.usedPfKg = Math.max(0, Number(((Number(pond.usedPfKg) || 0) - tx.kg).toFixed(3)));
+                            } else {
+                                pond.usedSaks = Math.max(0, Number((pond.usedSaks - tx.saks).toFixed(6)));
+                                pond.usedKg = Math.max(0, Number((pond.usedKg - tx.kg).toFixed(3)));
+                            }
+                            pond.totalFeedCost = Math.max(0, Math.round((Number(pond.totalFeedCost) || 0) - tx.totalCost));
+                        }
+
+                        state.feedHistory = state.feedHistory.filter(function (t) { return t.id !== txId; });
+                        saveState();
+                        window.renderAll();
+                        window.showToast("Catatan dihapus & stok dikembalikan!");
+                    }
+                );
+            };
+
+            // =================================================================
+            // FITUR 2: TAMBAH / EDIT KOLAM + TARGET PAKAN PF BIBIT OPSIONAL
+            // =================================================================
+            window.togglePondPfSection = function () {
+                var chk = document.getElementById("pond-pf-enabled");
+                var box = document.getElementById("pond-pf-fields");
+                if (chk && box) {
+                    if (chk.checked) {
+                        box.classList.remove("hidden");
+                    } else {
+                        box.classList.add("hidden");
+                    }
+                }
+                window.updatePondSeedPreview();
+            };
+
+            window.setPondPfRatioChip = function (val) {
+                document.getElementById("pond-pf-ratio").value = val;
+                window.updatePondSeedPreview();
+            };
+
+            window.openPondModal = function (editPondId) {
+                if (!ensureQuotaAvailable()) return;
+
+                document.getElementById("pond-error-box").classList.add("hidden");
+                lastSeedEdited = "unit";
+
+                if (editPondId) {
+                    var pond = state.ponds.find(function (p) { return p.id === editPondId; });
+                    if (!pond) return;
+                    document.getElementById("pond-edit-id").value = pond.id;
+                    document.getElementById("title-modal-pond").textContent = "Edit Data Kolam";
+                    document.getElementById("pond-name").value = pond.name;
+                    document.getElementById("pond-fish").value = pond.fishCount;
+                    document.getElementById("pond-kg-per-sak").value = pond.kgPerSak || 30;
+                    document.getElementById("pond-ratio").value = pond.targetRatioPer1000;
+                    document.getElementById("pond-seed-unit").value = pond.seedPricePerFish || "";
+                    document.getElementById("pond-seed-total").value = pond.seedCost || "";
+
+                    document.getElementById("pond-pf-enabled").checked = !!pond.pfEnabled;
+                    document.getElementById("pond-pf-ratio").value = pond.pfRatioPer1000 || 2;
+                    document.getElementById("pond-pf-kg-per-sak").value = pond.pfKgPerSak || 10;
+                } else {
+                    document.getElementById("pond-edit-id").value = "";
+                    document.getElementById("title-modal-pond").textContent = "Tambah Kolam Baru";
+                    document.getElementById("pond-name").value = "";
+                    document.getElementById("pond-fish").value = "";
+                    document.getElementById("pond-kg-per-sak").value = "30";
+                    document.getElementById("pond-ratio").value = "22";
+                    document.getElementById("pond-seed-unit").value = "";
+                    document.getElementById("pond-seed-total").value = "";
+
+                    document.getElementById("pond-pf-enabled").checked = false;
+                    document.getElementById("pond-pf-ratio").value = "2";
+                    document.getElementById("pond-pf-kg-per-sak").value = "10";
+                }
+
+                window.togglePondPfSection();
+                window.openModal("modal-pond");
+            };
+
+            window.setPondRatioChip = function (val) {
+                document.getElementById("pond-ratio").value = val;
+                window.updatePondSeedPreview();
+            };
+
+            window.updatePondSeedPreview = function (source) {
+                if (source) lastSeedEdited = source;
+                var fish = parseNum(document.getElementById("pond-fish").value);
+                var kgPerSak = parseNum(document.getElementById("pond-kg-per-sak").value) || 30;
+                var ratio = parseNum(document.getElementById("pond-ratio").value);
+                var unitEl = document.getElementById("pond-seed-unit");
+                var totalEl = document.getElementById("pond-seed-total");
+
+                if (lastSeedEdited === "unit") {
+                    var u = parseNum(unitEl.value);
+                    if (fish > 0 && unitEl.value !== "") {
+                        totalEl.value = Math.round(fish * u);
+                    } else if (unitEl.value === "") {
+                        totalEl.value = "";
+                    }
+                } else {
+                    var t = parseNum(totalEl.value);
+                    if (fish > 0 && totalEl.value !== "") {
+                        unitEl.value = Math.round(t / fish);
+                    } else if (totalEl.value === "") {
+                        unitEl.value = "";
+                    }
+                }
+
+                var targetSaks = (fish / 1000) * ratio;
+                var targetKg = targetSaks * kgPerSak;
+                document.getElementById("pond-quota-preview").textContent = formatNum(targetSaks) + " Sak (" + formatNum(targetKg) + " Kg)";
+
+                var pfEnabled = document.getElementById("pond-pf-enabled").checked;
+                var pfPreviewEl = document.getElementById("pond-pf-quota-preview");
+                if (pfEnabled) {
+                    var pfRatio = parseNum(document.getElementById("pond-pf-ratio").value);
+                    var pfKgSak = parseNum(document.getElementById("pond-pf-kg-per-sak").value) || 10;
+                    var pfTargetSaks = (fish / 1000) * pfRatio;
+                    var pfTargetKg = pfTargetSaks * pfKgSak;
+                    pfPreviewEl.textContent = "+ Target Pakan PF (Bibit): " + formatNum(pfTargetSaks) + " Sak (" + formatNum(pfTargetKg) + " Kg)";
+                    pfPreviewEl.classList.remove("hidden");
+                } else {
+                    pfPreviewEl.classList.add("hidden");
+                }
+            };
+
+            window.submitPond = function () {
+                var editId = document.getElementById("pond-edit-id").value;
+                var name = (document.getElementById("pond-name").value || "").trim();
+                var fishCount = Math.round(parseNum(document.getElementById("pond-fish").value));
+                var kgPerSak = parseNum(document.getElementById("pond-kg-per-sak").value) || 30;
+                var ratio = parseNum(document.getElementById("pond-ratio").value);
+                var seedUnit = parseNum(document.getElementById("pond-seed-unit").value);
+                var seedTotal = parseNum(document.getElementById("pond-seed-total").value);
+
+                var pfEnabled = document.getElementById("pond-pf-enabled").checked;
+                var pfRatio = parseNum(document.getElementById("pond-pf-ratio").value) || 2;
+                var pfKgPerSak = parseNum(document.getElementById("pond-pf-kg-per-sak").value) || 10;
+
+                var errBox = document.getElementById("pond-error-box");
+
+                if (!name || fishCount <= 0 || ratio <= 0) {
+                    errBox.textContent = "Isi Nama Kolam dan Jumlah Ikan Tebar dengan benar.";
+                    errBox.classList.remove("hidden");
+                    return;
+                }
+
+                if (!consumeFeatureClick()) return;
+
+                var finalSeedCost = seedTotal > 0 ? Math.round(seedTotal) : Math.round(fishCount * seedUnit);
+                var finalSeedUnit = fishCount > 0 ? Math.round(finalSeedCost / fishCount) : 0;
+
+                if (editId) {
+                    var pond = state.ponds.find(function (p) { return p.id === editId; });
+                    if (pond) {
+                        pond.name = name;
+                        pond.fishCount = fishCount;
+                        pond.kgPerSak = kgPerSak;
+                        pond.targetRatioPer1000 = ratio;
+                        pond.seedCost = finalSeedCost;
+                        pond.seedPricePerFish = finalSeedUnit;
+                        pond.pfEnabled = pfEnabled;
+                        pond.pfRatioPer1000 = pfRatio;
+                        pond.pfKgPerSak = pfKgPerSak;
+                    }
+                    state.feedHistory.forEach(function (tx) {
+                        if (tx.pondId === editId) {
+                            tx.pondName = name;
+                        }
+                    });
+                    window.showToast("Data " + name + " berhasil diperbarui!");
+                } else {
+                    state.ponds.push({
+                        id: "pond-" + Date.now(),
+                        name: name,
+                        fishCount: fishCount,
+                        seedPricePerFish: finalSeedUnit,
+                        seedCost: finalSeedCost,
+                        kgPerSak: kgPerSak,
+                        targetRatioPer1000: ratio,
+                        usedSaks: 0,
+                        usedKg: 0,
+                        pfEnabled: pfEnabled,
+                        pfRatioPer1000: pfRatio,
+                        pfKgPerSak: pfKgPerSak,
+                        usedPfSaks: 0,
+                        usedPfKg: 0,
+                        totalFeedCost: 0,
+                        lastFeedCategory: pfEnabled ? "pf" : "pembesaran",
+                        lastFeedKeyPembesaran: "",
+                        lastFeedKeyPf: ""
+                    });
+                    window.showToast(name + " berhasil ditambahkan!");
+                }
+
+                saveState();
+                window.closeModal("modal-pond");
+                window.renderAll();
+            };
+
+            window.requestDeletePond = function (pondId) {
+                var pond = state.ponds.find(function (p) { return p.id === pondId; });
+                if (!pond) return;
+
+                openConfirmDialog(
+                    "Hapus Kolam dari Daftar?",
+                    "Yakin ingin menghapus " + pond.name + " dari daftar kolam aktif? Riwayat pemberian pakan tetap tersimpan di menu Catatan & Untung.",
+                    function () {
+                        if (!consumeFeatureClick()) return;
+                        state.feedHistory.forEach(function (tx) {
+                            if (tx.pondId === pondId && !tx.pondName) {
+                                tx.pondName = pond.name;
+                            }
+                        });
+                        state.ponds = state.ponds.filter(function (p) { return p.id !== pondId; });
+                        saveState();
+                        window.renderAll();
+                        window.showToast(pond.name + " dihapus dari daftar aktif.");
+                    }
+                );
+            };
+
+            // =================================================================
+            // FITUR 3: BELI / EDIT / HAPUS STOK PAKAN
+            // =================================================================
+            window.selectBatchSize = function (sizeLabel) {
+                document.getElementById("batch-size").value = sizeLabel;
+                document.querySelectorAll(".size-pill-btn").forEach(function (btn) {
+                    var sz = btn.getAttribute("data-size");
+                    var isPfPill = sz === "Tipe PF (Bibit)";
+                    if (sz === sizeLabel) {
+                        if (isPfPill) {
+                            btn.className = "size-pill-btn col-span-2 py-2.5 px-3 rounded-xl border-2 border-sky-800 bg-sky-100 text-xs font-extrabold text-black text-center cursor-pointer";
+                        } else {
+                            btn.className = "size-pill-btn py-2.5 px-3 rounded-xl border-2 border-emerald-700 bg-emerald-100 text-xs font-extrabold text-black text-center cursor-pointer";
+                        }
+                        btn.innerHTML = "&#10003; " + escapeHtml(sz);
+                    } else {
+                        if (isPfPill) {
+                            btn.className = "size-pill-btn col-span-2 py-2.5 px-3 rounded-xl border-2 border-sky-500 bg-sky-50 text-xs font-extrabold text-black text-center cursor-pointer";
+                        } else {
+                            btn.className = "size-pill-btn py-2.5 px-3 rounded-xl border-2 border-slate-400 bg-white text-xs font-extrabold text-black text-center cursor-pointer";
+                        }
+                        btn.textContent = sz;
+                    }
+                });
+
+                var editId = document.getElementById("batch-edit-id").value;
+                if (!editId) {
+                    var kgInp = document.getElementById("batch-kg-per-sak");
+                    if (kgInp) {
+                        kgInp.value = getFeedCategoryFromSize(sizeLabel) === "pf" ? "10" : "30";
+                        window.updateStockPreview();
+                    }
+                }
+            };
+
+            window.openStockModal = function (editBatchId, prefillBrand, prefillSize) {
+                if (!ensureQuotaAvailable()) return;
+
+                document.getElementById("batch-error-box").classList.add("hidden");
+                lastBatchPriceEdited = "sak";
+
+                if (editBatchId) {
+                    var b = state.batches.find(function (x) { return x.id === editBatchId; });
+                    if (!b) return;
+                    document.getElementById("batch-edit-id").value = b.id;
+                    document.getElementById("title-modal-batch").textContent = "Edit Stok Pakan";
+                    document.getElementById("batch-brand").value = b.brand;
+                    window.selectBatchSize(b.size || "-2 (Sedang)");
+                    document.getElementById("batch-saks").value = b.remainingSaks;
+                    document.getElementById("batch-kg-per-sak").value = b.kgPerSak;
+                    document.getElementById("batch-price-sak").value = b.pricePerSak;
+                    document.getElementById("batch-total-price").value = Math.round(b.remainingSaks * b.pricePerSak);
+                    document.getElementById("batch-date").value = toDatetimeLocalValue(b.date);
+                } else {
+                    document.getElementById("batch-edit-id").value = "";
+                    document.getElementById("title-modal-batch").textContent = "Beli Stok Pakan";
+                    document.getElementById("batch-brand").value = prefillBrand || "";
+                    window.selectBatchSize(prefillSize || "-2 (Sedang)");
+                    document.getElementById("batch-saks").value = "";
+                    document.getElementById("batch-kg-per-sak").value = getFeedCategoryFromSize(prefillSize) === "pf" ? "10" : "30";
+                    document.getElementById("batch-price-sak").value = "";
+                    document.getElementById("batch-total-price").value = "";
+                    document.getElementById("batch-date").value = toDatetimeLocalValue();
+                }
+
+                window.updateStockPreview("sak");
+                window.openModal("modal-batch");
+            };
+
+            window.updateStockPreview = function (source) {
+                if (source) lastBatchPriceEdited = source;
+                var saks = parseNum(document.getElementById("batch-saks").value);
+                var kgPerSak = parseNum(document.getElementById("batch-kg-per-sak").value) || 30;
+                var priceSakEl = document.getElementById("batch-price-sak");
+                var totalPriceEl = document.getElementById("batch-total-price");
+                var pricePerSak = 0;
+
+                if (lastBatchPriceEdited === "sak") {
+                    var pSak = parseNum(priceSakEl.value);
+                    if (priceSakEl.value !== "") {
+                        pricePerSak = pSak;
+                        if (saks > 0) totalPriceEl.value = Math.round(saks * pSak);
+                    } else {
+                        totalPriceEl.value = "";
+                    }
+                } else {
+                    var tPrice = parseNum(totalPriceEl.value);
+                    if (saks > 0 && totalPriceEl.value !== "") {
+                        pricePerSak = Math.round(tPrice / saks);
+                        priceSakEl.value = pricePerSak;
+                    } else if (totalPriceEl.value === "") {
+                        priceSakEl.value = "";
+                    }
+                }
+
+                var pricePerKg = kgPerSak > 0 ? pricePerSak / kgPerSak : 0;
+                document.getElementById("batch-price-preview").textContent =
+                    formatRp(pricePerSak) + " / sak \u2022 " + formatRp(pricePerKg) + " / kg";
+            };
+
+            window.submitStock = function () {
+                var editId = document.getElementById("batch-edit-id").value;
+                var brand = (document.getElementById("batch-brand").value || "").trim();
+                var size = document.getElementById("batch-size").value || "-2 (Sedang)";
+                var saks = parseNum(document.getElementById("batch-saks").value);
+                var kgPerSak = parseNum(document.getElementById("batch-kg-per-sak").value);
+                var pricePerSak = parseNum(document.getElementById("batch-price-sak").value);
+                var dateRaw = document.getElementById("batch-date").value;
+                var isoDate = dateRaw ? new Date(dateRaw).toISOString() : new Date().toISOString();
+                var errBox = document.getElementById("batch-error-box");
+
+                if (!brand) {
+                    errBox.textContent = "Isi Merek Pakan terlebih dahulu.";
+                    errBox.classList.remove("hidden");
+                    return;
+                }
+
+                if (saks <= 0 || kgPerSak <= 0 || document.getElementById("batch-price-sak").value === "" || pricePerSak < 0) {
+                    errBox.textContent = "Isi Jumlah Sak, Berat per Sak, dan Harga dengan benar.";
+                    errBox.classList.remove("hidden");
+                    return;
+                }
+
+                if (!consumeFeatureClick()) return;
+
+                if (editId) {
+                    var b = state.batches.find(function (x) { return x.id === editId; });
+                    if (b) {
+                        b.brand = brand;
+                        b.size = size;
+                        b.date = isoDate;
+                        b.remainingSaks = saks;
+                        if (b.initialSaks < saks) b.initialSaks = saks;
+                        b.kgPerSak = kgPerSak;
+                        b.pricePerSak = Math.round(pricePerSak);
+                    }
+                    window.showToast("Stok " + brand + " (" + size + ") berhasil diperbarui!");
+                } else {
+                    state.batches.push({
+                        id: "batch-" + Date.now(),
+                        brand: brand,
+                        size: size,
+                        date: isoDate,
+                        initialSaks: saks,
+                        remainingSaks: saks,
+                        kgPerSak: kgPerSak,
+                        pricePerSak: Math.round(pricePerSak)
+                    });
+                    window.showToast("Stok " + brand + " (" + size + ") +" + formatNum(saks) + " sak ditambahkan!");
+                }
+
+                saveState();
+                window.closeModal("modal-batch");
+                window.renderAll();
+            };
+
+            window.requestDeleteBatch = function (batchId) {
+                var b = state.batches.find(function (x) { return x.id === batchId; });
+                if (!b) return;
+
+                openConfirmDialog(
+                    "Hapus Stok Pakan?",
+                    "Yakin ingin menghapus stok " + b.brand + " (" + b.size + ") dari gudang?",
+                    function () {
+                        if (!consumeFeatureClick()) return;
+                        state.batches = state.batches.filter(function (x) { return x.id !== batchId; });
+                        saveState();
+                        window.renderAll();
+                        window.showToast("Stok pakan berhasil dihapus.");
+                    }
+                );
+            };
+
+            // =================================================================
+            // FITUR 4: PANEN LANGSUNG DARI KARTU KOLAM (TANPA DROPDOWN PILIH KOLAM)
+            // =================================================================
+            window.openHarvestModal = function (pondId) {
+                if (!ensureQuotaAvailable()) return;
+
+                var pond = state.ponds.find(function (p) { return p.id === pondId; }) || state.ponds[0];
+                if (!pond) {
+                    window.showToast("Belum ada kolam aktif.");
+                    return;
+                }
+
+                document.getElementById("harvestPondId").value = pond.id;
+                document.getElementById("title-modal-harvest").textContent = "Panen: " + pond.name;
+                document.getElementById("harvest-kg").value = "";
+                document.getElementById("harvest-price-kg").value = "";
+
+                updateTrialCounters();
+
+                var totalCapital = (Number(pond.seedCost) || 0) + (Number(pond.totalFeedCost) || 0);
+                var pfLine = pond.pfEnabled
+                    ? '<div class="flex justify-between text-black font-bold"><span>Pakan Bibit PF Terpakai:</span><strong>' + formatNum(pond.usedPfSaks || 0) + ' sak (' + formatNum(pond.usedPfKg || 0) + ' kg)</strong></div>'
+                    : '';
+
+                document.getElementById("harvest-summary-box").innerHTML =
+                    '<div class="bg-slate-100 border-2 border-slate-400 rounded-2xl p-3.5 text-xs font-bold text-black flex flex-col gap-1.5">' +
+                        '<div class="flex justify-between"><span>Jumlah Ikan Tebar:</span><strong>' + formatNum(pond.fishCount, 0) + ' ekor</strong></div>' +
+                        pfLine +
+                        '<div class="flex justify-between"><span>Pakan Pembesaran Terpakai:</span><strong>' + formatNum(pond.usedSaks) + ' sak (' + formatNum(pond.usedKg) + ' kg)</strong></div>' +
+                        '<div class="flex justify-between"><span>Biaya Bibit:</span><strong>' + formatRp(pond.seedCost) + '</strong></div>' +
+                        '<div class="flex justify-between"><span>Total Biaya Pakan:</span><strong>' + formatRp(pond.totalFeedCost) + '</strong></div>' +
+                        '<div class="flex justify-between border-t-2 border-slate-500 pt-1.5 font-black text-sm text-black"><span>Total Biaya Bibit + Pakan:</span><strong>' + formatRp(totalCapital) + '</strong></div>' +
+                    '</div>';
+
+                window.updateHarvestPreview();
+                window.openModal("modal-harvest");
+            };
+
+            window.updateHarvestPreview = function () {
+                var pondId = document.getElementById("harvestPondId").value;
+                var pond = state.ponds.find(function (p) { return p.id === pondId; });
+                var box = document.getElementById("harvest-profit-preview");
+                if (!box) return;
+
+                var harvestKg = parseNum(document.getElementById("harvest-kg").value);
+                var pricePerKg = parseNum(document.getElementById("harvest-price-kg").value);
+                var revenue = Math.round(harvestKg * pricePerKg);
+                var totalCapital = pond ? ((Number(pond.seedCost) || 0) + (Number(pond.totalFeedCost) || 0)) : 0;
+                var totalUsedKg = pond ? ((Number(pond.usedKg) || 0) + (Number(pond.usedPfKg) || 0)) : 0;
+
+                if (harvestKg <= 0 && pricePerKg <= 0) {
+                    box.className = "bg-slate-100 border-2 border-slate-400 rounded-2xl p-3.5 text-xs font-bold text-black";
+                    box.innerHTML = 'Isi berat panen dan harga jual per kg untuk melihat untung bersih.';
+                    return;
+                }
+
+                var profit = revenue - totalCapital;
+                var isProfit = profit >= 0;
+                var hasCompleteBill = harvestKg > 0 && pricePerKg > 0;
+                var rasioDaging = (harvestKg > 0 && totalUsedKg > 0) ? formatNum(totalUsedKg / harvestKg, 2) + " kg pakan = 1 kg ikan" : "-";
+
+                box.className = hasCompleteBill
+                    ? (isProfit ? "bg-emerald-100 border-2 border-emerald-600 rounded-2xl p-3.5 text-xs text-black" : "bg-red-100 border-2 border-red-600 rounded-2xl p-3.5 text-xs text-black")
+                    : "bg-slate-100 border-2 border-slate-400 rounded-2xl p-3.5 text-xs text-black";
+
+                var html =
+                    '<div class="bg-slate-900 text-white rounded-xl p-3 mb-2.5">' +
+                        '<div class="text-xs font-bold text-white">Total Hasil Panen</div>' +
+                        '<div class="text-xl font-black text-amber-300 mt-0.5">' + formatRp(revenue) + '</div>' +
+                        '<div class="text-xs font-bold text-white mt-0.5">' + formatNum(harvestKg, 1) + ' kg &times; ' + formatRp(pricePerKg) + ' / kg</div>' +
+                    '</div>' +
+                    '<div class="flex flex-col gap-1.5 font-bold text-black">' +
+                        '<div class="flex justify-between"><span>Total Biaya Bibit + Pakan:</span><strong>' + formatRp(totalCapital) + '</strong></div>' +
+                        '<div class="flex justify-between"><span>FCR (Pakan : Daging):</span><strong>' + rasioDaging + '</strong></div>';
+
+                if (hasCompleteBill) {
+                    html +=
+                        '<div class="flex justify-between items-center border-t-2 border-black/25 pt-2 mt-1 text-sm font-black text-black">' +
+                            '<span>' + (isProfit ? 'Untung Bersih:' : 'Rugi:') + '</span>' +
+                            '<strong class="text-base">' + (profit > 0 ? "+" : "") + formatRp(profit) + '</strong>' +
+                        '</div>';
+                }
+                html += '</div>';
+                box.innerHTML = html;
+            };
+
+            window.submitHarvest = function () {
+                var pondId = document.getElementById("harvestPondId").value;
+                var pond = state.ponds.find(function (p) { return p.id === pondId; });
+                if (!pond) return;
+
+                var harvestKg = parseNum(document.getElementById("harvest-kg").value);
+                var pricePerKg = parseNum(document.getElementById("harvest-price-kg").value);
+
+                if (harvestKg <= 0 || pricePerKg <= 0) {
+                    window.showToast("Isi Total Berat Panen dan Harga Jual per Kg terlebih dahulu.");
+                    return;
+                }
+
+                if (!consumeFeatureClick()) return;
+
+                var revenue = Math.round(harvestKg * pricePerKg);
+                var totalCapital = (Number(pond.seedCost) || 0) + (Number(pond.totalFeedCost) || 0);
+                var targetSaks = (pond.fishCount / 1000) * pond.targetRatioPer1000;
+                var targetPfSaks = pond.pfEnabled ? ((pond.fishCount / 1000) * (Number(pond.pfRatioPer1000) || 2)) : 0;
+
+                state.harvestArchive.unshift({
+                    id: "hv-" + Date.now(),
+                    date: new Date().toISOString(),
+                    pondName: pond.name,
+                    fishCount: pond.fishCount,
+                    targetSaks: targetSaks,
+                    usedSaks: pond.usedSaks,
+                    usedKg: pond.usedKg,
+                    pfEnabled: !!pond.pfEnabled,
+                    targetPfSaks: targetPfSaks,
+                    usedPfSaks: Number(pond.usedPfSaks) || 0,
+                    usedPfKg: Number(pond.usedPfKg) || 0,
+                    seedCost: Number(pond.seedCost) || 0,
+                    feedCost: Number(pond.totalFeedCost) || 0,
+                    totalCapital: totalCapital,
+                    harvestKg: harvestKg,
+                    hargaJualPerKg: pricePerKg,
+                    revenue: revenue,
+                    profit: revenue - totalCapital
+                });
+
+                // Selesaikan siklus kolam panen & simpan seluruh riwayat pakan di Tab 3
+                state.feedHistory.forEach(function (tx) {
+                    if (tx.pondId === pond.id && !tx.pondName) {
+                        tx.pondName = pond.name;
+                    }
+                });
+                state.ponds = state.ponds.filter(function (p) { return p.id !== pond.id; });
+
+                saveState();
+                window.closeModal("modal-harvest");
+                window.renderAll();
+                window.showToast("Hasil panen " + pond.name + " disimpan ke Catatan & Untung!");
+            };
+
+            // =================================================================
+            // FITUR 5: CETAK / SIMPAN LAPORAN PDF
+            // =================================================================
+            function buildPondReportRecords(selectedKey) {
+                var records = [];
+
+                function makeActiveRecord(p) {
+                    var pondKgPerSak = Number(p.kgPerSak) || getDefaultKgPerSak();
+                    var targetSaks = (p.fishCount / 1000) * p.targetRatioPer1000;
+                    var targetKg = targetSaks * pondKgPerSak;
+                    var diffSaks = targetSaks - p.usedSaks;
+                    var seedCost = Number(p.seedCost) || 0;
+                    var feedCost = Number(p.totalFeedCost) || 0;
+                    var totalModal = seedCost + feedCost;
+                    var txs = state.feedHistory.filter(function (t) { return t.pondId === p.id; }).slice().reverse();
+
+                    return {
+                        title: p.name,
+                        status: "Kolam Berjalan (Versi Demo)",
+                        printDate: formatDate(new Date().toISOString()),
+                        fishCount: p.fishCount,
+                        targetSaks: targetSaks,
+                        targetKg: targetKg,
+                        usedSaks: p.usedSaks,
+                        usedKg: p.usedKg,
+                        diffSaks: diffSaks,
+                        pfEnabled: !!p.pfEnabled,
+                        targetPfSaks: p.pfEnabled ? ((p.fishCount / 1000) * (Number(p.pfRatioPer1000) || 2)) : 0,
+                        usedPfSaks: Number(p.usedPfSaks) || 0,
+                        usedPfKg: Number(p.usedPfKg) || 0,
+                        seedCost: seedCost,
+                        feedCost: feedCost,
+                        totalModal: totalModal,
+                        isHarvested: false,
+                        harvestKg: 0,
+                        hargaJualPerKg: 0,
+                        revenue: 0,
+                        profit: 0,
+                        transactions: txs
+                    };
+                }
+
+                function makeHarvestRecord(hv) {
+                    var refKgPerSak = getDefaultKgPerSak();
+                    var targetKg = hv.targetSaks * refKgPerSak;
+                    var diffSaks = hv.targetSaks - hv.usedSaks;
+                    return {
+                        title: hv.pondName,
+                        status: "Sudah Panen (" + formatDate(hv.date) + ")",
+                        printDate: formatDate(new Date().toISOString()),
+                        fishCount: hv.fishCount,
+                        targetSaks: hv.targetSaks,
+                        targetKg: targetKg,
+                        usedSaks: hv.usedSaks,
+                        usedKg: hv.usedKg,
+                        diffSaks: diffSaks,
+                        pfEnabled: !!hv.pfEnabled,
+                        targetPfSaks: Number(hv.targetPfSaks) || 0,
+                        usedPfSaks: Number(hv.usedPfSaks) || 0,
+                        usedPfKg: Number(hv.usedPfKg) || 0,
+                        seedCost: hv.seedCost,
+                        feedCost: hv.feedCost,
+                        totalModal: hv.totalCapital,
+                        isHarvested: true,
+                        harvestKg: hv.harvestKg || 0,
+                        hargaJualPerKg: hv.hargaJualPerKg || 0,
+                        revenue: hv.revenue || 0,
+                        profit: hv.profit || 0,
+                        transactions: []
+                    };
+                }
+
+                if (selectedKey && selectedKey.indexOf("pond:") === 0) {
+                    var pid = selectedKey.slice(5);
+                    var p = state.ponds.find(function (x) { return x.id === pid; });
+                    if (p) records.push(makeActiveRecord(p));
+                } else if (selectedKey && selectedKey.indexOf("harvest:") === 0) {
+                    var hid = selectedKey.slice(8);
+                    var hv = state.harvestArchive.find(function (x) { return x.id === hid; });
+                    if (hv) records.push(makeHarvestRecord(hv));
+                }
+                return records;
+            }
+
+            window.openPdfModal = function (defaultKey) {
+                if (!ensureQuotaAvailable()) return;
+
+                var selector = document.getElementById("pdf-pond-selector");
+                var options = [];
+
+                if (state.harvestArchive.length > 0) {
+                    state.harvestArchive.forEach(function (hv) {
+                        options.push('<option value="harvest:' + hv.id + '">Laporan Panen: ' + escapeHtml(hv.pondName) + '</option>');
+                    });
+                }
+
+                if (state.ponds.length > 0) {
+                    state.ponds.forEach(function (p) {
+                        options.push('<option value="pond:' + p.id + '">Kolam Berjalan: ' + escapeHtml(p.name) + ' (' + formatNum(p.fishCount, 0) + ' ekor)</option>');
+                    });
+                }
+
+                if (options.length === 0) {
+                    window.showToast("Belum ada data kolam untuk dicetak.");
+                    return;
+                }
+
+                selector.innerHTML = options.join("");
+                if (defaultKey) selector.value = defaultKey;
+                window.renderPdfPreview();
+                window.openModal("modal-pdf");
+            };
+
+            window.renderPdfPreview = function () {
+                var selectedKey = document.getElementById("pdf-pond-selector").value;
+                var records = buildPondReportRecords(selectedKey);
+                var container = document.getElementById("pdf-preview-sheet");
+
+                if (records.length === 0) {
+                    container.innerHTML = '<div class="text-center text-black font-bold p-6">Data tidak ditemukan.</div>';
+                    return;
+                }
+
+                container.innerHTML = records.map(function (rec) {
+                    var quotaNote = rec.diffSaks >= 0
+                        ? "Sisa " + formatNum(rec.diffSaks) + " sak (Hemat)"
+                        : "Lewat target " + formatNum(Math.abs(rec.diffSaks)) + " sak";
+
+                    var pfPdfRow = rec.pfEnabled
+                        ? '<tr><td>Pakan PF (Bibit)</td><td class="num">' + formatNum(rec.usedPfSaks) + ' / ' + formatNum(rec.targetPfSaks) + ' sak (' + formatNum(rec.usedPfKg) + ' kg)</td></tr>'
+                        : '';
+
+                    var totalAllKg = (Number(rec.usedKg) || 0) + (Number(rec.usedPfKg) || 0);
+
+                    var harvestRowsHtml = "";
+                    if (rec.isHarvested) {
+                        var rasioDaging = rec.harvestKg > 0 ? formatNum(totalAllKg / rec.harvestKg, 2) + " kg pakan = 1 kg ikan" : "-";
+                        harvestRowsHtml =
+                            '<tr><td>Total Berat Panen</td><td class="num">' + formatNum(rec.harvestKg, 1) + ' kg</td></tr>' +
+                            '<tr><td>Harga Jual per Kg</td><td class="num">' + formatRp(rec.hargaJualPerKg) + ' / kg</td></tr>' +
+                            '<tr><td>Total Hasil Panen</td><td class="num">' + formatRp(rec.revenue) + '</td></tr>' +
+                            '<tr><td>FCR (Pakan : Daging)</td><td class="num">' + rasioDaging + '</td></tr>' +
+                            '<tr class="total-row"><td>' + (rec.profit >= 0 ? 'UNTUNG BERSIH' : 'RUGI') + '</td><td class="num">' + (rec.profit > 0 ? "+" : "") + formatRp(rec.profit) + '</td></tr>';
+                    }
+
+                    var txSectionHtml = "";
+                    if (!rec.isHarvested) {
+                        var txRows = rec.transactions.length > 0
+                            ? rec.transactions.map(function (tx, i) {
+                                var feedInfo = (tx.feedBrand || tx.feedSize)
+                                    ? (tx.feedBrand + " (" + tx.feedSize + ")")
+                                    : "-";
+                                return (
+                                    '<tr>' +
+                                        '<td>' + (i + 1) + '</td>' +
+                                        '<td>' + formatDate(tx.date) + '</td>' +
+                                        '<td>' + escapeHtml(feedInfo) + '</td>' +
+                                        '<td class="num">' + formatNum(tx.kg, 2) + ' kg</td>' +
+                                        '<td class="num">' + formatRp(tx.totalCost) + '</td>' +
+                                    '</tr>'
+                                );
+                            }).join("")
+                            : '<tr><td colspan="5" style="text-align:center; color:#000000;">Belum ada catatan pemberian pakan.</td></tr>';
+
+                        txSectionHtml =
+                            '<div class="text-xs font-black uppercase text-black bg-slate-200 px-2.5 py-1.5 border-l-4 border-slate-900 mt-3 mb-1">C. Riwayat Pemberian Pakan</div>' +
+                            '<table class="pdf-table">' +
+                                '<thead>' +
+                                    '<tr>' +
+                                        '<th style="width:28px;">No</th>' +
+                                        '<th>Tanggal</th>' +
+                                        '<th>Merek &amp; Tipe</th>' +
+                                        '<th class="num">Berat</th>' +
+                                        '<th class="num">Biaya</th>' +
+                                    '</tr>' +
+                                '</thead>' +
+                                '<tbody>' +
+                                    txRows +
+                                    '<tr class="total-row">' +
+                                        '<td colspan="3">TOTAL PAKAN TERPAKAI</td>' +
+                                        '<td class="num">' + formatNum(totalAllKg, 2) + ' kg</td>' +
+                                        '<td class="num">' + formatRp(rec.feedCost) + '</td>' +
+                                    '</tr>' +
+                                '</tbody>' +
+                            '</table>';
+                    }
+
+                    return (
+                        '<div>' +
+                            '<div class="border-b-2 border-slate-900 pb-2.5 mb-3 flex justify-between items-start gap-2 flex-wrap">' +
+                                '<div>' +
+                                    '<div class="text-base font-black text-black">ADMINISTRASI PERIKANAN</div>' +
+                                    '<div class="text-xs font-bold text-black mt-0.5"><strong>' + escapeHtml(rec.title) + '</strong> &bull; ' + escapeHtml(rec.status) + '</div>' +
+                                '</div>' +
+                                '<div class="text-right text-xs font-bold text-black">' +
+                                    'Dicetak: ' + rec.printDate +
+                                '</div>' +
+                            '</div>' +
+
+                            '<div class="text-xs font-black uppercase text-black bg-slate-200 px-2.5 py-1.5 border-l-4 border-slate-900 mt-2 mb-1">A. Data Ikan &amp; Pakan Kolam</div>' +
+                            '<table class="pdf-table">' +
+                                '<tbody>' +
+                                    '<tr><td>Jumlah Ikan Tebar</td><td class="num"><strong>' + formatNum(rec.fishCount, 0) + ' ekor</strong></td></tr>' +
+                                    pfPdfRow +
+                                    '<tr><td>Target Pakan Pembesaran</td><td class="num">' + formatNum(rec.targetSaks) + ' sak (' + formatNum(rec.targetKg) + ' kg)</td></tr>' +
+                                    '<tr><td>Pakan Pembesaran Terpakai</td><td class="num"><strong>' + formatNum(rec.usedSaks) + ' sak (' + formatNum(rec.usedKg) + ' kg)</strong></td></tr>' +
+                                    '<tr><td>Keterangan Target Pembesaran</td><td class="num">' + quotaNote + '</td></tr>' +
+                                '</tbody>' +
+                            '</table>' +
+
+                            '<div class="text-xs font-black uppercase text-black bg-slate-200 px-2.5 py-1.5 border-l-4 border-slate-900 mt-3 mb-1">B. Rincian Modal &amp; Hasil Panen</div>' +
+                            '<table class="pdf-table">' +
+                                '<tbody>' +
+                                    '<tr><td>Modal Bibit Ikan</td><td class="num">' + formatRp(rec.seedCost) + '</td></tr>' +
+                                    '<tr><td>Total Biaya Pakan</td><td class="num">' + formatRp(rec.feedCost) + '</td></tr>' +
+                                    '<tr class="total-row"><td>TOTAL BIAYA BIBIT + PAKAN</td><td class="num">' + formatRp(rec.totalModal) + '</td></tr>' +
+                                    harvestRowsHtml +
+                                '</tbody>' +
+                            '</table>' +
+
+                            txSectionHtml +
+
+                            '<div class="mt-3 pt-2 border-t border-slate-500 text-xs font-bold text-black flex justify-between flex-wrap gap-1">' +
+                                '<span>Laporan Versi Demo &bull; ID: ' + escapeHtml(demoDeviceId) + '</span>' +
+                                '<span>WA Admin: 0819-3425-9349</span>' +
+                            '</div>' +
+                        '</div>'
+                    );
+                }).join("");
+            };
+
+            window.printPdfDocument = function () {
+                if (!consumeFeatureClick()) return;
+                window.print();
+            };
+
+            // Inisialisasi ukuran huruf, tautan WhatsApp & tampilkan seluruh data
+            var initialFont = safeGetItem(FONT_SIZE_KEY);
+            window.setAppFontSize(initialFont || "15");
+            setupHeaderWaLinks();
+            window.renderAll();
+        })();
+    </script>
+</body>
+</html>
